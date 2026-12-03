@@ -1200,7 +1200,7 @@ function bookacti_get_notifications_tags( $notification_id = '' ) {
 /**
  * Get notifications tags and values corresponding to given booking
  * @since 1.2.0
- * @version 1.19.9
+ * @version 1.19.10
  * @param object $booking
  * @param string $booking_type 'group' or 'single'
  * @param array $notification
@@ -1345,13 +1345,6 @@ function bookacti_get_notifications_tags_values( $booking, $booking_type, $notif
 		if( empty( $booking_data[ '{user_ical_url}' ] ) ) { $booking_data[ '{user_ical_url}' ] = $booking_data[ '{booking_ical_url}' ]; }
 	}
 	
-	// Transform event booking list tag into [bookingactivities_list] shortcode tags
-	$default_args_str = '';
-	foreach( $event_booking_list_atts as $key => $value ) { $default_args_str .= ' ' . $key . '="' . $value . '"'; }
-	$tags[ '{event_booking_list}' ]  = '{shortcode}[bookingactivities_list' . $default_args_str. ' ';
-	$tags[ '{/event_booking_list}' ] = ']{/shortcode}';
-	$GLOBALS[ 'bookacti_notification_private_columns' ] = substr( $notification[ 'id' ], 0, 6 ) === 'admin_' ? 1 : 0;
-	
 	// Make sure the array contains all tags 
 	$default_tags = array_keys( bookacti_get_notifications_tags( $notification[ 'id' ] ) );
 	foreach( $default_tags as $default_tag ) {
@@ -1363,7 +1356,22 @@ function bookacti_get_notifications_tags_values( $booking, $booking_type, $notif
 		$tags = bookacti_associative_array_replace_recursive( $args[ 'tags' ], $tags );
 	}
 	
-	return apply_filters( 'bookacti_notifications_tags_values', $tags, $booking, $booking_type, $notification, $args );
+	// Allow third party plugins to add tag values
+	$tag_values = apply_filters( 'bookacti_notifications_tags_values', $tags, $booking, $booking_type, $notification, $args );
+	
+	// Do not allow shortcodes and tags in tag values
+	foreach( $tag_values as $tag => $value ) {
+		$tag_values[ $tag ] = str_replace( array( '{', '}', '[', ']' ), array( '&#123;', '&#125;', '&#91;', '&#93;' ), $value );
+	}
+	
+	// Transform event booking list tag into [bookingactivities_list] shortcode tags
+	$default_args_str = '';
+	foreach( $event_booking_list_atts as $key => $value ) { $default_args_str .= ' ' . sanitize_title_with_dashes( $key ) . '="' . esc_attr( $value ) . '"'; }
+	$tags[ '{event_booking_list}' ]  = '{shortcode}[bookingactivities_list' . $default_args_str. ' ';
+	$tags[ '{/event_booking_list}' ] = ']{/shortcode}';
+	$GLOBALS[ 'bookacti_notification_private_columns' ] = substr( $notification[ 'id' ], 0, 6 ) === 'admin_' ? 1 : 0;
+	
+	return $tag_values;
 }
 
 

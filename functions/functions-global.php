@@ -1747,7 +1747,7 @@ function bookacti_display_tabs( $tabs, $id ) {
 /**
  * Display a table from a properly formatted array
  * @since 1.7.0
- * @version 1.19.9
+ * @version 1.19.10
  * @param array $array
  * @return string
  */
@@ -1762,8 +1762,11 @@ function bookacti_display_table_from_array( $array ) {
 			<tr>
 			<?php
 			foreach( $array[ 'head' ] as $column_id => $column_label ) {
+				$column_head = is_string( $column_label ) || is_numeric( $column_label ) ? $column_label : $column_id;
 			?>
-				<th class='<?php echo esc_attr( 'bookacti-column-' . $column_id ); ?>'><?php echo esc_html( is_string( $column_label ) || is_numeric( $column_label ) ? $column_label : $column_id ); ?></th>
+				<th class='<?php echo esc_attr( 'bookacti-column-' . $column_id ); ?>'>
+					<?php echo esc_html( $column_head ); ?>
+				</th>
 			<?php
 			}
 			?>
@@ -1774,11 +1777,13 @@ function bookacti_display_table_from_array( $array ) {
 		foreach( $array[ 'body' ] as $row ) {
 		?>
 			<tr>
-				<?php
+			<?php
 				foreach( $column_ids as $column_id ) {
 					$column_content = isset( $row[ $column_id ] ) && ( is_string( $row[ $column_id ] ) || is_numeric( $row[ $column_id ] ) ) ? $row[ $column_id ] : '';
 				?>
-					<td class='<?php echo esc_attr( 'bookacti-column-' . $column_id ); ?>'><?php echo wp_kses_post( $column_content ); ?></td>
+					<td class='<?php echo esc_attr( 'bookacti-column-' . $column_id ); ?>'>
+						<?php echo $column_content; /* phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped */ ?>
+					</td>
 				<?php
 				}
 			?>

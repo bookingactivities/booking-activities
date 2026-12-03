@@ -3514,11 +3514,21 @@ function bookacti_get_booking_system_availability_period( $booking_system_data )
 /**
  * Get the first event or group of events available of the booking system (among the loaded ones)
  * @since 1.17.0
+ * @version 1.19.10
  * @param array $booking_system_data
  * @return array
  */
 function bookacti_get_booking_system_first_available_picked_events( $booking_system_data ) {
 	$picked_events = array();
+	$default_picked_event = array(
+		'group_id'    => 0,
+		'group_date'  => '',
+		'id'          => 0,
+		'start'       => '',
+		'end'         => '',
+		'title'       => '',
+		'activity_id' => 0
+	);
 	
 	if( ! $booking_system_data[ 'no_events' ] ) {
 		$first_event_dt = null;
@@ -3528,7 +3538,7 @@ function bookacti_get_booking_system_first_available_picked_events( $booking_sys
 				$is_available = bookacti_is_booking_system_event_available( $booking_system_data, $event );
 				if( $is_available ) {
 					$first_event_dt = DateTime::createFromFormat( 'Y-m-d H:i:s', $event[ 'start' ] );
-					$picked_events  = array( $event );
+					$picked_events  = array( wp_parse_args( $event, $default_picked_event ) );
 					break;
 				}
 			}
@@ -3549,7 +3559,7 @@ function bookacti_get_booking_system_first_available_picked_events( $booking_sys
 						$first_event_dt = clone $first_group_event_dt;
 						$group_picked_events = array();
 						foreach( $group_events as $group_event ) {
-							$group_picked_events[] = array_merge( $group_event, array( 'group_id' => $group_id, 'group_date' => $group_date ) );
+							$group_picked_events[] = array_merge( wp_parse_args( $group_event, $default_picked_event ), array( 'group_id' => $group_id, 'group_date' => $group_date ) );
 						}
 						$picked_events = $group_picked_events;
 						break;

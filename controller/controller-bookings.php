@@ -95,7 +95,7 @@ add_action( 'admin_footer', 'bookacti_controller_include_booking_dialogs' );
 /**
  * AJAX Controller - Cancel bookings
  * @since 1.16.0
- * @version 1.16.45
+ * @version 1.19.10
  */
 function bookacti_controller_cancel_bookings() {
 	// Check nonce
@@ -193,11 +193,17 @@ function bookacti_controller_cancel_bookings() {
 	}
 	
 	$context     = ! empty( $_POST[ 'context' ] ) ? sanitize_title_with_dashes( $_POST[ 'context' ] ) : ( $is_admin ? 'admin_booking_list' : 'user_booking_list' );
+	if( $context === 'admin_booking_list' && ! $is_admin ) { $context = 'user_booking_list'; }
 	$columns_raw = isset( $_POST[ 'columns' ] ) ? ( is_array( $_POST[ 'columns' ] ) ? $_POST[ 'columns' ] : ( is_string( $_POST[ 'columns' ] ) ? bookacti_maybe_decode_json( stripslashes( $_POST[ 'columns' ] ), true ) : array() ) ) : array();
 	$columns     = $columns_raw ? bookacti_str_ids_to_array( $columns_raw ) : array();
-	$row_filters = bookacti_get_selected_bookings_filters();
-	$group_by    = ! empty( $row_filters[ 'booking_group_id' ] ) || ! empty( $row_filters[ 'in__booking_group_id' ] ) ? 'booking_group' : 'none';
-	$row_filters = $row_filters ? apply_filters( 'bookacti_booking_action_row_filters', array_merge( $row_filters, array( 'group_by' => $group_by, 'fetch_meta' => true ) ), 'cancel_booking', $context ) : array();
+	$row_filters = bookacti_format_booking_filters( array( 
+		'in__booking_id'            => $booking_ids, 
+		'in__booking_group_id'      => $group_ids, 
+		'booking_group_id_operator' => 'OR',
+		'group_by'                  => $group_ids ? 'booking_group' : 'none',
+		'fetch_meta'                => true
+	) );
+	$row_filters = $row_filters ? apply_filters( 'bookacti_booking_action_row_filters', $row_filters, 'cancel_booking', $context ) : array();
 	$rows        = $row_filters ? bookacti_get_booking_list_rows_according_to_context( $context, $row_filters, $columns ) : '';
 	
 	bookacti_send_json( array( 'status' => 'success', 'rows' => $rows, 'updated' => $updated, 'allow_refund' => $allow_refund ), 'cancel_booking' );
@@ -259,7 +265,7 @@ add_action( 'wp_ajax_nopriv_bookactiGetBookingsRefundActionsHTML', 'bookacti_con
 /**
  * AJAX Controller - Refund bookings
  * @since 1.16.0
- * @version 1.18.8
+ * @version 1.19.10
  */
 function bookacti_controller_refund_bookings() {
 	// Check nonce
@@ -391,11 +397,17 @@ function bookacti_controller_refund_bookings() {
 	
 	$message     = ! empty( $refunded[ 'message' ] ) ? $refunded[ 'message' ] : '';
 	$context     = ! empty( $_POST[ 'context' ] ) ? sanitize_title_with_dashes( $_POST[ 'context' ] ) : ( $is_admin ? 'admin_booking_list' : 'user_booking_list' );
+	if( $context === 'admin_booking_list' && ! $is_admin ) { $context = 'user_booking_list'; }
 	$columns_raw = isset( $_POST[ 'columns' ] ) ? ( is_array( $_POST[ 'columns' ] ) ? $_POST[ 'columns' ] : ( is_string( $_POST[ 'columns' ] ) ? bookacti_maybe_decode_json( stripslashes( $_POST[ 'columns' ] ), true ) : array() ) ) : array();
 	$columns     = $columns_raw ? bookacti_str_ids_to_array( $columns_raw ) : array();
-	$row_filters = bookacti_get_selected_bookings_filters();
-	$group_by    = ! empty( $row_filters[ 'booking_group_id' ] ) || ! empty( $row_filters[ 'in__booking_group_id' ] ) ? 'booking_group' : 'none';
-	$row_filters = $row_filters ? apply_filters( 'bookacti_booking_action_row_filters', array_merge( $row_filters, array( 'group_by' => $group_by, 'fetch_meta' => true ) ), 'refund_booking', $context ) : array();
+	$row_filters = bookacti_format_booking_filters( array( 
+		'in__booking_id'            => $booking_ids, 
+		'in__booking_group_id'      => $group_ids, 
+		'booking_group_id_operator' => 'OR',
+		'group_by'                  => $group_ids ? 'booking_group' : 'none',
+		'fetch_meta'                => true
+	) );
+	$row_filters = $row_filters ? apply_filters( 'bookacti_booking_action_row_filters', $row_filters, 'refund_booking', $context ) : array();
 	$rows        = $row_filters ? bookacti_get_booking_list_rows_according_to_context( $context, $row_filters, $columns ) : '';
 	
 	bookacti_send_json( array( 'status' => 'success', 'rows' => $rows, 'refunded' => $refunded, 'message' => $message ), 'refund_booking' );
@@ -407,7 +419,7 @@ add_action( 'wp_ajax_nopriv_bookactiRefundBookings', 'bookacti_controller_refund
 /**
  * AJAX Controller - Change bookings status
  * @since 1.16.0
- * @version 1.16.45
+ * @version 1.19.10
  */
 function bookacti_controller_change_bookings_status() {
 	// Check nonce
@@ -530,11 +542,17 @@ function bookacti_controller_change_bookings_status() {
 	$updated = apply_filters( 'bookacti_bookings_status_updated', $updated, $selected_bookings, $new_selected_bookings );
 	
 	$context     = ! empty( $_POST[ 'context' ] ) ? sanitize_title_with_dashes( $_POST[ 'context' ] ) : ( $is_admin ? 'admin_booking_list' : 'user_booking_list' );
+	if( $context === 'admin_booking_list' && ! $is_admin ) { $context = 'user_booking_list'; }
 	$columns_raw = isset( $_POST[ 'columns' ] ) ? ( is_array( $_POST[ 'columns' ] ) ? $_POST[ 'columns' ] : ( is_string( $_POST[ 'columns' ] ) ? bookacti_maybe_decode_json( stripslashes( $_POST[ 'columns' ] ), true ) : array() ) ) : array();
 	$columns     = $columns_raw ? bookacti_str_ids_to_array( $columns_raw ) : array();
-	$row_filters = bookacti_get_selected_bookings_filters();
-	$group_by    = ! empty( $row_filters[ 'booking_group_id' ] ) || ! empty( $row_filters[ 'in__booking_group_id' ] ) ? 'booking_group' : 'none';
-	$row_filters = $row_filters ? apply_filters( 'bookacti_booking_action_row_filters', array_merge( $row_filters, array( 'group_by' => $group_by, 'fetch_meta' => true ) ), 'change_booking_status', $context ) : array();
+	$row_filters = bookacti_format_booking_filters( array( 
+		'in__booking_id'            => $booking_ids, 
+		'in__booking_group_id'      => $group_ids, 
+		'booking_group_id_operator' => 'OR',
+		'group_by'                  => $group_ids ? 'booking_group' : 'none',
+		'fetch_meta'                => true
+	) );
+	$row_filters = $row_filters ? apply_filters( 'bookacti_booking_action_row_filters', $row_filters, 'change_booking_status', $context ) : array();
 	$rows        = $row_filters ? bookacti_get_booking_list_rows_according_to_context( $context, $row_filters, $columns ) : '';
 	
 	bookacti_send_json( array( 'status' => 'success', 'rows' => $rows, 'updated' => $updated ), 'change_booking_status' );
@@ -545,7 +563,7 @@ add_action( 'wp_ajax_bookactiChangeBookingsStatus', 'bookacti_controller_change_
 /**
  * AJAX Controller - Change bookings quantity
  * @since 1.16.0
- * @version 1.16.45
+ * @version 1.19.10
  */
 function bookacti_controller_change_bookings_quantity() {
 	// Check nonce
@@ -621,11 +639,17 @@ function bookacti_controller_change_bookings_quantity() {
 	$updated = apply_filters( 'bookacti_bookings_quantity_updated', $updated, $selected_bookings, $new_selected_bookings );
 	
 	$context     = ! empty( $_POST[ 'context' ] ) ? sanitize_title_with_dashes( $_POST[ 'context' ] ) : ( $is_admin ? 'admin_booking_list' : 'user_booking_list' );
+	if( $context === 'admin_booking_list' && ! $is_admin ) { $context = 'user_booking_list'; }
 	$columns_raw = isset( $_POST[ 'columns' ] ) ? ( is_array( $_POST[ 'columns' ] ) ? $_POST[ 'columns' ] : ( is_string( $_POST[ 'columns' ] ) ? bookacti_maybe_decode_json( stripslashes( $_POST[ 'columns' ] ), true ) : array() ) ) : array();
 	$columns     = $columns_raw ? bookacti_str_ids_to_array( $columns_raw ) : array();
-	$row_filters = bookacti_get_selected_bookings_filters();
-	$group_by    = ! empty( $row_filters[ 'booking_group_id' ] ) || ! empty( $row_filters[ 'in__booking_group_id' ] ) ? 'booking_group' : 'none';
-	$row_filters = $row_filters ? apply_filters( 'bookacti_booking_action_row_filters', array_merge( $row_filters, array( 'group_by' => $group_by, 'fetch_meta' => true ) ), 'change_booking_quantity', $context ) : array();
+	$row_filters = bookacti_format_booking_filters( array( 
+		'in__booking_id'            => $booking_ids, 
+		'in__booking_group_id'      => $group_ids, 
+		'booking_group_id_operator' => 'OR',
+		'group_by'                  => $group_ids ? 'booking_group' : 'none',
+		'fetch_meta'                => true
+	) );
+	$row_filters = $row_filters ? apply_filters( 'bookacti_booking_action_row_filters', $row_filters, 'change_booking_quantity', $context ) : array();
 	$rows        = $row_filters ? bookacti_get_booking_list_rows_according_to_context( $context, $row_filters, $columns ) : '';
 	
 	bookacti_send_json( array( 'status' => 'success', 'rows' => $rows, 'updated' => $updated ), 'change_booking_quantity' );
@@ -864,7 +888,7 @@ add_action( 'wp_ajax_nopriv_bookactiGetRescheduleBookingSystemData', 'bookacti_c
 /**
  * AJAX Controller - Reschedule bookings
  * @since 1.16.0
- * @version 1.19.7
+ * @version 1.19.10
  */
 function bookacti_controller_reschedule_bookings() {
 	// Check nonce
@@ -988,11 +1012,15 @@ function bookacti_controller_reschedule_bookings() {
 	}
 	
 	$context     = ! empty( $_POST[ 'context' ] ) ? sanitize_title_with_dashes( $_POST[ 'context' ] ) : ( $is_admin ? 'admin_booking_list' : 'user_booking_list' );
+	if( $context === 'admin_booking_list' && ! $is_admin ) { $context = 'user_booking_list'; }
 	$columns_raw = isset( $_POST[ 'columns' ] ) ? ( is_array( $_POST[ 'columns' ] ) ? $_POST[ 'columns' ] : ( is_string( $_POST[ 'columns' ] ) ? bookacti_maybe_decode_json( stripslashes( $_POST[ 'columns' ] ), true ) : array() ) ) : array();
 	$columns     = $columns_raw ? bookacti_str_ids_to_array( $columns_raw ) : array();
-	$row_filters = bookacti_get_selected_bookings_filters();
-	$group_by    = ! empty( $row_filters[ 'booking_group_id' ] ) || ! empty( $row_filters[ 'in__booking_group_id' ] ) ? 'booking_group' : 'none';
-	$row_filters = $row_filters ? apply_filters( 'bookacti_booking_action_row_filters', array_merge( $row_filters, array( 'group_by' => $group_by, 'fetch_meta' => true ) ), 'reschedule_booking', $context ) : array();
+	$row_filters = bookacti_format_booking_filters( array( 
+		'in__booking_id' => $booking_ids,
+		'group_by'       => 'none',
+		'fetch_meta'     => true
+	) );
+	$row_filters = $row_filters ? apply_filters( 'bookacti_booking_action_row_filters', $row_filters, 'reschedule_booking', $context ) : array();
 	$rows        = $row_filters ? bookacti_get_booking_list_rows_according_to_context( $context, $row_filters, $columns ) : '';
 	
 	bookacti_send_json( array( 'status' => 'success', 'rows' => $rows, 'updated' => $updated ), 'reschedule_booking' );
@@ -1262,7 +1290,7 @@ add_filter( 'bookacti_allow_others_booking_changes', 'bookacti_allow_to_manage_b
 /**
  * AJAX Controller - Get grouped bookings rows
  * @since 1.7.4 (was bookacti_controller_get_booking_rows)
- * @version 1.16.1
+ * @version 1.19.10
  */
 function bookacti_controller_get_grouped_bookings_rows() {
 	// Check nonce
@@ -1287,11 +1315,15 @@ function bookacti_controller_get_grouped_bookings_rows() {
 	}
 	
 	$context     = ! empty( $_POST[ 'context' ] ) ? sanitize_title_with_dashes( $_POST[ 'context' ] ) : ( $is_admin ? 'admin_booking_list' : 'user_booking_list' );
+	if( $context === 'admin_booking_list' && ! $is_admin ) { $context = 'user_booking_list'; }
 	$columns_raw = isset( $_POST[ 'columns' ] ) ? ( is_array( $_POST[ 'columns' ] ) ? $_POST[ 'columns' ] : ( is_string( $_POST[ 'columns' ] ) ? bookacti_maybe_decode_json( stripslashes( $_POST[ 'columns' ] ), true ) : array() ) ) : array();
 	$columns     = $columns_raw ? bookacti_str_ids_to_array( $columns_raw ) : array();
-	$row_filters = bookacti_get_selected_bookings_filters();
-	if( ! empty( $row_filters[ 'in__booking_id' ] ) ) { $row_filters[ 'in__booking_id' ] = array(); }
-	$row_filters = $row_filters ? apply_filters( 'bookacti_booking_action_row_filters', array_merge( $row_filters, array( 'group_by' => 'none', 'fetch_meta' => true ) ), 'get_grouped_bookings_rows', $context ) : array();
+	$row_filters = bookacti_format_booking_filters( array( 
+		'in__booking_group_id' => $group_ids,
+		'group_by'             => 'none',
+		'fetch_meta'           => true
+	) );
+	$row_filters = $row_filters ? apply_filters( 'bookacti_booking_action_row_filters', $row_filters, 'get_grouped_bookings_rows', $context ) : array();
 	$rows        = $row_filters ? bookacti_get_booking_list_rows_according_to_context( $context, $row_filters, $columns ) : '';
 	
 	if( ! $rows ) { 
@@ -1614,7 +1646,7 @@ add_action( 'init', 'bookacti_export_bookings_page', 10 );
 /**
  * Export a user's bookings events as iCal
  * @since 1.12.0 (was bookacti_export_user_booked_events_page)
- * @version 1.19.8
+ * @version 1.19.10
  */
 function bookacti_export_user_bookings_events_page() {
 	if( empty( $_REQUEST[ 'action' ] ) ) { return; }
@@ -1634,15 +1666,19 @@ function bookacti_export_user_bookings_events_page() {
 	$atts[ 'filename' ] = $filename;
 	if( substr( $filename, -4 ) !== '.ics' ) { $filename .= '.ics'; }
 
+	// Format the booking filters
+	$additional_url_args = bookacti_format_string_booking_filters( array_intersect_key( $_GET, bookacti_get_default_booking_filters() ) );
+	if( isset( $additional_url_args[ 'templates' ] ) ) { unset( $additional_url_args[ 'templates' ] ); }
+	$filters = array_merge( array( 'active' => 1 ), $additional_url_args, array( 'per_page' => 200, 'user_id' => $user_id, 'in__user_id' => array() ) );
+	$filters = apply_filters( 'bookacti_export_user_bookings_events_filters', bookacti_format_booking_filters( $filters ), $user_id );
+	
+	// Check if the user can export bookings
+	$is_own = intval( $filters[ 'user_id' ] ) === $user_id || ( count( $filters[ 'in__user_id' ] ) === 1 && intval( $filters[ 'in__user_id' ][ 0 ] ) === $user_id );
+	if( ! $is_own ) { esc_html_e( 'You are not allowed to do that.', 'booking-activities' ); exit; }
+	
 	// Increment the sequence number each time to make sure that the events will be updated
 	$sequence = intval( get_user_meta( $user_id, 'bookacti_ical_sequence', true ) ) + 1;
 	update_user_meta( $user_id, 'bookacti_ical_sequence', $sequence );
-	
-	// Format the booking filters
-	$additional_url_args = bookacti_format_string_booking_filters( $_GET );
-	if( isset( $additional_url_args[ 'templates' ] ) ) { unset( $additional_url_args[ 'templates' ] ); }
-	$filters = array_merge( array( 'active' => 1, 'per_page' => 200 ), $additional_url_args, array( 'user_id' => $user_id ) );
-	$filters = apply_filters( 'bookacti_export_user_bookings_events_filters', bookacti_format_booking_filters( $filters ), $user_id );
 	
 	// Temporarily switch locale to the desired one or user default's
 	$locale = ! empty( $_REQUEST[ 'locale' ] ) ? sanitize_text_field( $_REQUEST[ 'locale' ] ) : bookacti_get_user_locale( $user_id, 'site' );
