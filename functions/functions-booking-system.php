@@ -3514,6 +3514,7 @@ function bookacti_get_booking_system_availability_period( $booking_system_data )
 /**
  * Get the first event or group of events available of the booking system (among the loaded ones)
  * @since 1.17.0
+ * @version 1.19.10
  * @param array $booking_system_data
  * @return array
  */
@@ -3559,7 +3560,7 @@ function bookacti_get_booking_system_first_available_picked_events( $booking_sys
 		}
 	}
 	
-	return apply_filters( 'bookacti_booking_system_first_available_picked_events', $picked_events, $booking_system_data );
+	return apply_filters( 'bookacti_booking_system_first_available_picked_events', bookacti_format_picked_events( $picked_events ), $booking_system_data );
 }
 
 

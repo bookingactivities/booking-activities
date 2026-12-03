@@ -115,7 +115,7 @@ function bookacti_get_booking_system_data_by_interval( booking_system, interval 
 
 /**
  * Reload a booking system
- * @version 1.19.0
+ * @version 1.19.10
  * @param {HTMLElement} booking_system
  * @param {boolean} keep_picked_events
  */
@@ -145,7 +145,7 @@ function bookacti_reload_booking_system( booking_system, keep_picked_events ) {
 				
 				// Clear booking system
 				booking_system.empty();
-				bookacti_clear_booking_system_displayed_info( booking_system );
+				bookacti_clear_booking_system_displayed_info( booking_system, keep_picked_events );
 				
 				// Specific data
 				if( typeof original_attributes.rescheduled_bookings_data !== 'undefined' ) { bookacti.booking_system[ booking_system_id ][ 'rescheduled_bookings_data' ] = $j.extend( true, {}, original_attributes.rescheduled_bookings_data ); }
