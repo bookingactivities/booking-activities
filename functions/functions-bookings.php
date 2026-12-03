@@ -3541,7 +3541,7 @@ function bookacti_get_user_booking_list_rows( $booking_list_items, $columns = ar
 /**
  * Get some booking list rows according to filters
  * @since 1.7.4
- * @version 1.16.0
+ * @version 1.19.10
  * @param string $context
  * @param array $filters
  * @param array $columns
@@ -3552,7 +3552,7 @@ function bookacti_get_booking_list_rows_according_to_context( $context = 'user_b
 	$lang_switched = ! empty( $_REQUEST[ 'locale' ] ) ? bookacti_switch_locale( sanitize_title_with_dashes( $_REQUEST[ 'locale' ] ) ) : false;
 	
 	$rows = '';
-	if( $context === 'admin_booking_list' ) {
+	if( $context === 'admin_booking_list' && current_user_can( 'bookacti_edit_bookings' ) ) {
 		$Bookings_List_Table = new Bookings_List_Table();
 		$Bookings_List_Table->prepare_items( $filters, true );
 		$rows = $Bookings_List_Table->get_rows_or_placeholder();
