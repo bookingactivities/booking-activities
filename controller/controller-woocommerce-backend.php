@@ -407,16 +407,13 @@ add_action( 'woocommerce_product_data_panels', 'bookacti_activity_tab_content' )
 
 /**
  * Save custom activity product type and activity tab content
- * @version 1.18.7
+ * @version 1.19.11
  * @param WC_Product $product
  */
 function bookacti_save_custom_product_type_and_tab_content( $product ) { 
 	$is_activity = ! empty( $_POST[ '_bookacti_is_activity' ] ) ? 'yes' : 'no';
-	$product->update_meta_data( '_bookacti_is_activity', sanitize_text_field( $is_activity ) );
-	
-	if( isset( $_POST[ '_bookacti_form' ] ) ) {
-		$product->update_meta_data( '_bookacti_form', intval( $_POST[ '_bookacti_form' ] ) );
-	}
+	$product->update_meta_data( '_bookacti_is_activity', $is_activity );
+	$product->update_meta_data( '_bookacti_form', $is_activity === 'yes' && isset( $_POST[ '_bookacti_form' ] ) ? intval( $_POST[ '_bookacti_form' ] ) : 0 );
 	
 	// Delete cache
 	wp_cache_delete( 'product_form_id_' . $product->get_id(), 'bookacti_wc' );
@@ -530,21 +527,18 @@ add_action( 'woocommerce_product_after_variable_attributes', 'bookacti_add_varia
 
 /**
  * Save custom variation product
- * @version 1.18.7
+ * @version 1.19.11
  * @param WC_Product_Variation $variation
  * @param int $i
  */
 function bookacti_save_variation_option( $variation, $i ) {
 	// Save 'is_activity' checkbox
-	if( isset( $_POST[ 'bookacti_variable_is_activity' ][ $i ] ) ) {
-		$variation_is_activity = $_POST[ 'bookacti_variable_is_activity' ][ $i ] === 'yes' ? 'yes' : 'no';
-		$variation->update_meta_data( 'bookacti_variable_is_activity', $variation_is_activity );
-	}
+	$variation_is_activity = isset( $_POST[ 'bookacti_variable_is_activity' ][ $i ] ) && $_POST[ 'bookacti_variable_is_activity' ][ $i ] === 'yes' ? 'yes' : 'no';
+	$variation->update_meta_data( 'bookacti_variable_is_activity', $variation_is_activity );
+	
 	// Save form
-	if( isset( $_POST[ 'bookacti_variable_form' ][ $i ] ) ) {
-		$variation_form_id = intval( $_POST[ 'bookacti_variable_form' ][ $i ] );
-		$variation->update_meta_data( 'bookacti_variable_form', $variation_form_id );
-	}
+	$variation_form_id = $variation_is_activity === 'yes' && isset( $_POST[ 'bookacti_variable_form' ][ $i ] ) ? intval( $_POST[ 'bookacti_variable_form' ][ $i ] ) : 0;
+	$variation->update_meta_data( 'bookacti_variable_form', $variation_form_id );
 	
 	// Delete cache
 	wp_cache_delete( 'product_form_id_' . $variation->get_id(), 'bookacti_wc' );

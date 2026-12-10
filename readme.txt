@@ -3,7 +3,7 @@ Contributors: bookingactivities, yoancutillas
 Donate link: https://www.paypal.com/cgi-bin/webscr?cmd=_s-xclick&hosted_button_id=7EKU434L7NEVC
 Tags: booking, reservation, booking form, woocommerce booking, booking events
 Tested up to: 7.2
-Stable tag: 1.19.10
+Stable tag: 1.19.11
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -323,6 +323,10 @@ If you don't receive a reply within 48h by email, a technical problem has probab
 
 
 == Changelog ==
+
+= 1.19.11 - 2026/12/10 =
+* Fix - Security: Restrict booking selection according to capabilities before any action
+* Fix - Booking form may be displayed on a variable product page with non-activity variation preselected
 
 = 1.19.10 - 2026/12/03 =
 * Fix - Calendar settings fields "Activity redirect URL / bound product" were not displayed correctly, you may need to set them again

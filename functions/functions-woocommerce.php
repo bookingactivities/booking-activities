@@ -2042,7 +2042,7 @@ function bookacti_product_is_activity( $product ) {
 /**
  * Get the form ID bound to a product / variation
  * @since 1.9.0
- * @version 1.18.7.1
+ * @version 1.19.11
  * @param WC_Product|int $product
  * @param boolean $check_variations
  * @return int
@@ -2068,15 +2068,21 @@ function bookacti_get_product_form_id( $product, $check_variations = false ) {
 
 			else {
 				if( is_a( $product, 'WC_Product_Variation' ) ) {
-					$form_id = intval( $product->get_meta( 'bookacti_variable_form' ) );
+					$is_activity = $product->get_meta( 'bookacti_variable_is_activity' ) === 'yes';
+					if( $is_activity ) {
+						$form_id = intval( $product->get_meta( 'bookacti_variable_form' ) );
+					}
 				}
 				else if( is_a( $product, 'WC_Product_Variable' ) ) {
 					$form_id = bookacti_get_variable_product_form_id( $product_id );
 				}
 				else if( ! $product->is_type( 'grouped' ) && ! $product->is_type( 'external' ) ) {
-					$form_id = intval( $product->get_meta( '_bookacti_form' ) );
+					$is_activity = $product->get_meta( '_bookacti_is_activity' ) === 'yes';
+					if( $is_activity ) {
+						$form_id = intval( $product->get_meta( '_bookacti_form' ) );
+					}
 				}
-
+				
 				wp_cache_set( 'product_form_id_' . $product_id, $form_id, 'bookacti_wc' );
 			}
 		}

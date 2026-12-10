@@ -266,7 +266,7 @@ add_action( 'woocommerce_before_single_product_summary', 'bookacti_move_add_to_c
 
 /**
  * Add booking forms to single product page (front-end)
- * @version 1.19.8
+ * @version 1.19.11
  * @global WC_Product $product
  */
 function bookacti_add_booking_system_in_single_product_page() {
@@ -279,7 +279,7 @@ function bookacti_add_booking_system_in_single_product_page() {
 	// Check if the product or one of its available variation is bound to a booking form
 	$form_id = bookacti_get_product_form_id( $product, true );
 	if( ! $form_id ) { return; }
-
+	
 	$form_instance_id     = '';
 	$variation_id         = 0;
 	$default_variation_id = 0;
@@ -303,8 +303,9 @@ function bookacti_add_booking_system_in_single_product_page() {
 			$variation_id = bookacti_get_product_variation_matching_attributes( $product, $selected_attributes );
 			$default_variation_id = $variation_id;
 			if( $default_variation_id ) {
-				$variation = wc_get_product( $default_variation_id );
-				$form_id   = $variation->get_meta( 'bookacti_variable_form' );
+				$variation   = wc_get_product( $default_variation_id );
+				$form_id     = $variation->get_meta( 'bookacti_variable_form' );
+				$is_activity = $variation->get_meta( 'bookacti_variable_is_activity' ) === 'yes';
 				if( $form_id ) { 
 					$form_instance_id = 'bookacti-wc-form-fields-product-variation-' . $default_variation_id;
 				}
@@ -314,6 +315,7 @@ function bookacti_add_booking_system_in_single_product_page() {
 	} else if( is_a( $product, 'WC_Product_Variation' ) ) {
 		$variation_id = $product->get_id();
 		$form_id      = $product->get_meta( 'bookacti_variable_form' );
+		$is_activity  = $product->get_meta( 'bookacti_variable_is_activity' ) === 'yes';
 		if( $form_id ) { 
 			$form_instance_id = 'bookacti-wc-form-fields-product-variation-' . $variation_id;
 		}
@@ -321,7 +323,7 @@ function bookacti_add_booking_system_in_single_product_page() {
 	else {
 		$form_instance_id = 'bookacti-wc-form-fields-product-' . $product->get_id();
 	}
-
+	
 	$form_atts = apply_filters( 'bookacti_product_form_attributes', array(
 		'id'                        => $form_instance_id,
 		'class'                     => '',
@@ -343,7 +345,7 @@ function bookacti_add_booking_system_in_single_product_page() {
 
 	// If no default variation are selected, or if it's not an activity, or if doesn't have a form bound
 	// display an empty form fields container
-	if( ! $form_atts[ 'id' ] ) { 
+	if( ! $form_atts[ 'id' ] || ! $is_activity ) { 
 		?><div class='<?php echo esc_attr( $form_atts[ 'class' ] ); ?>'></div><?php
 		return;
 	}
