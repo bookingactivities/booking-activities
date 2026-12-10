@@ -156,14 +156,15 @@ function bookacti_sanitize_booking_group_data( $data_raw ) {
 /**
  * Get booking filters according to the booking selection
  * @since 1.16.0
- * @version 1.16.1
+ * @version 1.19.11
  * @param string $booking_type
  * @param string $context
  * @return array
  */
 function bookacti_get_selected_bookings_filters( $booking_type = 'both' ) {
+	$is_admin          = current_user_can( 'bookacti_edit_bookings' ) && ! empty( $_REQUEST[ 'is_admin' ] );
 	$booking_selection = isset( $_REQUEST[ 'booking_selection' ] ) ? ( is_array( $_REQUEST[ 'booking_selection' ] ) ? $_REQUEST[ 'booking_selection' ] : ( is_string( $_REQUEST[ 'booking_selection' ] ) ? bookacti_maybe_decode_json( stripslashes( $_REQUEST[ 'booking_selection' ] ), true ) : array() ) ) : array();
-	$all_bookings      = ! empty( $booking_selection[ 'all' ] ) && $booking_type !== 'both';
+	$all_bookings      = ! empty( $booking_selection[ 'all' ] ) && $booking_type !== 'both' && $is_admin;
 	$booking_ids       = ! empty( $booking_selection[ 'booking_ids' ] ) && ! $all_bookings ? bookacti_ids_to_array( $booking_selection[ 'booking_ids' ] ) : array();
 	$booking_group_ids = ! empty( $booking_selection[ 'booking_group_ids' ] ) && ! $all_bookings ? bookacti_ids_to_array( $booking_selection[ 'booking_group_ids' ] ) : array();
 	$filters_raw       = isset( $booking_selection[ 'filters' ] ) && is_array( $booking_selection[ 'filters' ] ) ? $booking_selection[ 'filters' ] : array();
@@ -193,6 +194,11 @@ function bookacti_get_selected_bookings_filters( $booking_type = 'both' ) {
 		}
 	}
 	
+	// Restrict to 1 booking on frontend and for non priviledged users
+	if( ! $is_admin && $filters_raw ) {
+		$filters_raw[ 'per_page' ] = 1;
+	}
+	
 	$filters = $filters_raw ? bookacti_format_booking_filters( $filters_raw ) : array();
 	
 	return apply_filters( 'bookacti_selected_bookings_filters', $filters, $booking_type );
@@ -202,13 +208,14 @@ function bookacti_get_selected_bookings_filters( $booking_type = 'both' ) {
 /**
  * Get bookings according to the booking selection
  * @since 1.16.0
- * @version 1.16.1
+ * @version 1.19.11
  * @param boolean $no_cache
  * @return array
  */
 function bookacti_get_selected_bookings( $no_cache = false ) {
+	$is_admin          = current_user_can( 'bookacti_edit_bookings' ) && ! empty( $_REQUEST[ 'is_admin' ] ) ? 1 : 0;
 	$booking_selection = isset( $_REQUEST[ 'booking_selection' ] ) ? ( is_array( $_REQUEST[ 'booking_selection' ] ) ? $_REQUEST[ 'booking_selection' ] : ( is_string( $_REQUEST[ 'booking_selection' ] ) ? bookacti_maybe_decode_json( stripslashes( $_REQUEST[ 'booking_selection' ] ), true ) : array() ) ) : array();
-	$selection_hash    = md5( json_encode( $booking_selection ) );
+	$selection_hash    = md5( json_encode( array_merge( $booking_selection, array( 'is_admin' => $is_admin ) ) ) );
 	if( ! $no_cache ) {
 		$selected_bookings = wp_cache_get( 'selected_bookings_' . $selection_hash, 'bookacti' );
 		if( $selected_bookings ) { return $selected_bookings; }
