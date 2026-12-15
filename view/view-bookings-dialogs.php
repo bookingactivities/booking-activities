@@ -1,7 +1,7 @@
 <?php 
 /**
  * Frontend and Backend booking dialogs
- * @version 1.19.9
+ * @version 1.19.12
  */
 
 // Exit if accessed directly
@@ -74,7 +74,7 @@ $messages = bookacti_get_messages();
 					'type'	=> 'checkbox',
 					'name'	=> 'send-notifications-on-reschedule',
 					'id'	=> 'bookacti-send-notifications-on-reschedule',
-					'value'	=> 0,
+					'value'	=> 1,
 					'tip'	=> sprintf( 
 						/* Translators: %s is a link to the "Notifications settings" */
 						esc_html__( 'Send the booking rescheduling notifications configured in %s.', 'booking-activities' ), 

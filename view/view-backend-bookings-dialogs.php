@@ -1,7 +1,7 @@
 <?php 
 /**
  * Backend booking dialogs
- * @version 1.19.9
+ * @version 1.19.12
  */
 
 // Exit if accessed directly
@@ -180,7 +180,7 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
 						'name'    => 'send_notifications',
 						'title'   => esc_html__( 'Send notifications', 'booking-activities' ),
 						'id'      => 'bookacti-send-notifications-on-status-change',
-						'value'   => 0,
+						'value'   => 1,
 						'tip'     => sprintf(
 							/* Translators: %s is a link to the "Notifications settings" */
 							esc_html__( 'Send the booking status change notifications configured in %s.', 'booking-activities' ), 

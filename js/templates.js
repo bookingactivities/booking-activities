@@ -114,7 +114,7 @@ $j( document ).ready( function() {
 
 /**
  * Initialize and display the template calendar
- * @version 1.19.1
+ * @version 1.19.12
  */
 function bookacti_load_template_calendar() {
 	var booking_system = $j( '#bookacti-template-calendar' );
@@ -497,13 +497,14 @@ function bookacti_load_template_calendar() {
 		/**
 		 * Add classes to the Month text within the day cell
 		 * @since 1.19.0
+		 * @version 1.19.12
 		 * @param {Object} info Same as dayCellClass
 		 * @returns {String}
 		 */
 		dayCellTopInnerClass: function( info ) {
 			var return_object = { 'class_names': [] };
 			
-			return_object.class_names.push( info.text !== info.dayNumberText ? 'fc-daygrid-day-number' : 'fc-daygrid-month-start' );
+			return_object.class_names.push( info.text !== info.dayNumberText ? 'fc-daygrid-month-start' : 'fc-daygrid-day-number' );
 			
 			booking_system.trigger( 'bookacti_calendar_editor_day_cell_top_inner_class_names', [ return_object, info ] );
 			

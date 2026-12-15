@@ -504,7 +504,7 @@ function bookacti_dialog_refund_confirmation( message ) {
 /**
  * Change Bookings Status
  * @since 1.16.0
- * @version 1.16.45
+ * @version 1.19.12
  * @param {Object} booking_selection
  */
 function bookacti_dialog_change_bookings_status( booking_selection ) {
@@ -525,7 +525,7 @@ function bookacti_dialog_change_bookings_status( booking_selection ) {
 	var payment_status = rows.length === 1 ? rows.find( '.bookacti-payment-status' ).data( 'payment-status' ) : '';
 	$j( 'select#bookacti-select-booking-status' ).val( booking_status ).trigger( 'change' );
 	$j( 'select#bookacti-select-payment-status' ).val( payment_status ).trigger( 'change' );
-	$j( '#bookacti-send-notifications-on-status-change' ).prop( 'checked', false ).trigger( 'change' );
+	$j( '#bookacti-send-notifications-on-status-change' ).prop( 'checked', true ).trigger( 'change' );
 
 	$j( 'body' ).trigger( 'bookacti_booking_action_dialog_opened', [ booking_selection, 'change_booking_status' ] );
 
@@ -791,7 +791,7 @@ function bookacti_dialog_change_bookings_quantity( booking_selection ) {
 /**
  * Reschedule bookings dialog
  * @since 1.16.0
- * @version 1.18.2
+ * @version 1.19.12
  * @param {Object} booking_selection
  */
 function bookacti_dialog_reschedule_bookings( booking_selection ) {
@@ -817,7 +817,7 @@ function bookacti_dialog_reschedule_bookings( booking_selection ) {
 	$j( '#bookacti-reschedule-booking-dialog > .bookacti-notices' ).remove();
 	$j( '#bookacti-reschedule-booking-dialog .bookacti-booking-system-container .bookacti-notices' ).empty().hide();
 	if( bookacti_localized.is_admin ) {
-		$j( '#bookacti-send-notifications-on-reschedule' ).prop( 'checked', false ).trigger( 'change' );
+		$j( '#bookacti-send-notifications-on-reschedule' ).prop( 'checked', true ).trigger( 'change' );
 	}
 	
 	$j( 'body' ).trigger( 'bookacti_booking_action_dialog_opened', [ booking_selection, 'reschedule' ] );

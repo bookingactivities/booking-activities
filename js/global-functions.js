@@ -294,7 +294,7 @@ function bookacti_serialize_object( form ) {
 /**
  * Init selectbox with AJAX search
  * @since 1.7.19
- * @version 1.19.6
+ * @version 1.19.12
  */
 function bookacti_select2_init() {
 	if( ! $j.fn.select2 ) { return; }
@@ -345,17 +345,10 @@ function bookacti_select2_init() {
 			data: function( params ) {
 				var data_type     = $j( this ).data( 'type' ) ? $j( this ).data( 'type' ).trim() : '';
 				var search_params = $j( this ).data( 'params' ) ? JSON.parse( JSON.stringify( $j( this ).data( 'params' ) ) ) : {};
-				var current_options = [];
-				$j( this ).find( 'option' ).each( function() {
-					if( $j( this ).val() !== '' ) {
-						current_options.push( { "id": $j( this ).val(), "text": $j( this ).text() } );
-					}
-				});
 				
 				var data = $j.extend( search_params, {
 					"action": data_type ? 'bookactiSelect2Query_' + data_type : 'bookactiSelect2Query',
 					"term": typeof params.term == 'string' ? params.term : '',
-					"options": current_options,
 					"name": $j( this ).attr( 'name' ) ? $j( this ).attr( 'name' ) : '',
 					"id": $j( this ).attr( 'id' ) ? $j( this ).attr( 'id' ) : '',
 					"nonce": bookacti_localized.nonce_query_select2_options
