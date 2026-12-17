@@ -1200,7 +1200,7 @@ function bookacti_get_notifications_tags( $notification_id = '' ) {
 /**
  * Get notifications tags and values corresponding to given booking
  * @since 1.2.0
- * @version 1.19.10
+ * @version 1.19.12
  * @param object $booking
  * @param string $booking_type 'group' or 'single'
  * @param array $notification
@@ -1317,14 +1317,14 @@ function bookacti_get_notifications_tags_values( $booking, $booking_type, $notif
 				$booking_data[ '{user_email}' ]     = ! empty( $user->user_email ) ? $user->user_email : ( is_email( $booking->user_id ) ? $booking->user_id : '' );
 				$booking_data[ '{user_phone}' ]     = ! empty( $user->phone ) ? $user->phone : '';
 				
-				$user_meta = get_user_meta( $booking->user_id );
-				if( ! empty( $user_meta[ 'bookacti_secret_key' ][ 0 ] ) ) {
-					$user_ical_key = $user_meta[ 'bookacti_secret_key' ][ 0 ];
-				} else if( ! empty( $booking->user_id ) && is_numeric( $booking->user_id ) ) {
-					$user_ical_key = md5( wp_rand() );
-					update_user_meta( $booking->user_id, 'bookacti_secret_key', $user_ical_key );
+				if( is_numeric( $booking->user_id ) ) {
+					$user_ical_key = get_user_meta( $booking->user_id, 'bookacti_secret_key', true );
+					if( ! $user_ical_key ) {
+						$user_ical_key = wp_generate_password( 64, false, false );
+						update_user_meta( $booking->user_id, 'bookacti_secret_key', $user_ical_key );
+					}
 				}
-				$booking_data[ '{user_ical_url}' ] = esc_url( home_url( '?action=bookacti_export_user_booked_events&filename=my-bookings&key=' . $user_ical_key . '&locale=' . $locale ) );
+				$booking_data[ '{user_ical_url}' ] = esc_url( home_url( '?action=bookacti_export_user_booked_events&filename=my-bookings&key=' . urlencode( $user_ical_key ) . '&locale=' . $locale ) );
 			} else {
 				$booking_data[ '{user_firstname}' ] = ! empty( $booking->user_first_name ) ? $booking->user_first_name : '';
 				$booking_data[ '{user_lastname}' ]  = ! empty( $booking->user_last_name ) ? $booking->user_last_name : '';
@@ -1336,12 +1336,12 @@ function bookacti_get_notifications_tags_values( $booking, $booking_type, $notif
 		
 		$booking_ical_key = $user_ical_key ? $user_ical_key : ( ! empty( $booking->secret_key ) ? $booking->secret_key : '' );
 		if( ! $booking_ical_key ) { 
-			$booking_ical_key = md5( wp_rand() );
+			$booking_ical_key = wp_generate_password( 64, false, false );
 			$object_type = $booking_type === 'group' ? 'booking_group' : 'booking';
 			bookacti_update_metadata( $object_type, $booking->id, array( 'secret_key' => $booking_ical_key ) );
 		}
 		$booking_id_param_name = $booking_type === 'group' ? 'booking_group_id' : 'booking_id';
-		$booking_data[ '{booking_ical_url}' ] = esc_url( home_url( '?action=bookacti_export_booked_events&filename=my-bookings&key=' . $booking_ical_key . '&' . $booking_id_param_name . '=' . $booking->id . '&locale=' . $locale ) );
+		$booking_data[ '{booking_ical_url}' ] = esc_url( home_url( '?action=bookacti_export_booked_events&filename=my-bookings&key=' . urlencode( $booking_ical_key ) . '&' . $booking_id_param_name . '=' . $booking->id . '&locale=' . $locale ) );
 		if( empty( $booking_data[ '{user_ical_url}' ] ) ) { $booking_data[ '{user_ical_url}' ] = $booking_data[ '{booking_ical_url}' ]; }
 	}
 	

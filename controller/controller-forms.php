@@ -1896,7 +1896,7 @@ add_action( 'bookacti_form_editor_field_actions_after', 'bookacti_add_login_fiel
 /**
  * AJAX Controller - Reset form export events URL
  * @since 1.6.0
- * @version 1.19.9
+ * @version 1.19.12
  */
 function bookacti_controller_reset_form_export_events_url() {
 	$form_id = $_POST[ 'form_id' ];
@@ -1910,7 +1910,7 @@ function bookacti_controller_reset_form_export_events_url() {
 	}
 	
 	// Update form secret key
-	$new_secret_key = md5( wp_rand() );
+	$new_secret_key = wp_generate_password( 64, false, false );
 	$old_secret_key = bookacti_get_metadata( 'form', $form_id, 'secret_key', true );
 	$updated        = bookacti_update_metadata( 'form', $form_id, array( 'secret_key' => $new_secret_key ) );
 	
@@ -1921,10 +1921,9 @@ function bookacti_controller_reset_form_export_events_url() {
 	do_action( 'bookacti_export_events_url_reset', $form_id, $new_secret_key, $old_secret_key );
 	
 	bookacti_send_json( array( 
-		'status' => 'success', 
-		'new_secret_key' => $new_secret_key, 
-		'old_secret_key' => $old_secret_key,
-		'message' => esc_html__( 'The secret key has been changed. The old link won\'t work anymore. Use the new link above to export your events.', 'booking-activities' ) 
+		'status'     => 'success', 
+		'export_url' => home_url( '?action=bookacti_export_form_events&filename=booking-activities-events-form-' . $form_id . '&form_id=' . $form_id . '&key=' . urlencode( $new_secret_key ) . '&past_events=auto' ),
+		'message'    => esc_html__( 'The secret key has been changed. The old link won\'t work anymore. Use the new link above to export your events.', 'booking-activities' ) 
 	), 'reset_export_events_url' );
 }
 add_action( 'wp_ajax_bookactiResetExportEventsUrl', 'bookacti_controller_reset_form_export_events_url', 10 );

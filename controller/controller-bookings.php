@@ -1032,7 +1032,7 @@ add_action( 'wp_ajax_nopriv_bookactiRescheduleBookings', 'bookacti_controller_re
 /**
  * AJAX Controller - Send a notification for bookings (groups)
  * @since 1.16.0
- * @version 1.18.2
+ * @version 1.19.12
  */
 function bookacti_controller_send_bookings_notification() {
 	// Check nonce
@@ -1143,7 +1143,7 @@ function bookacti_controller_send_bookings_notification() {
 		$secret_key = get_option( 'bookacti_cron_key' );
 		
 		/* translators: %s = link labelled "Trigger manually" */
-		$message .= '</li><li>' . sprintf( esc_html__( 'Please be patient, the notifications are sent asynchronously (%s).', 'booking-activities' ), '<a href="' . esc_url( get_site_url() . '/wp-cron.php?bookacti_send_async_notifications=1&key=' . $secret_key ) . '" target="_blank">' . esc_html__( 'Trigger manually', 'booking-activities' ) . '</a>' );
+		$message .= '</li><li>' . sprintf( esc_html__( 'Please be patient, the notifications are sent asynchronously (%s).', 'booking-activities' ), '<a href="' . esc_url( get_site_url() . '/wp-cron.php?bookacti_send_async_notifications=1&key=' . urlencode( $secret_key ) ) . '" target="_blank">' . esc_html__( 'Trigger manually', 'booking-activities' ) . '</a>' );
 	
 		if( $sent_booking_nb > 1 ) {
 			$message .= '</li><li>' . esc_html__( 'Notifications sent to the same recipient will be merged.', 'booking-activities' );
@@ -1395,7 +1395,7 @@ add_action( 'bookacti_clean_expired_exports', 'bookacti_clean_expired_exports' )
 /**
  * Generate the export bookings URL according to current filters and export settings
  * @since 1.6.0
- * @version 1.19.9
+ * @version 1.19.12
  */
 function bookacti_controller_generate_export_bookings_url() {
 	// Check nonce
@@ -1411,7 +1411,7 @@ function bookacti_controller_generate_export_bookings_url() {
 	$secret_key = get_user_meta( $current_user_id, 'bookacti_secret_key', true );
 	if( ( ! $secret_key || ! empty( $_POST[ 'reset_key' ] ) ) && ( $current_user_id && is_numeric( $current_user_id ) ) ) {
 		// Update secret key
-		$secret_key = md5( wp_rand() );
+		$secret_key = wp_generate_password( 64, false, false );
 		update_user_meta( $current_user_id, 'bookacti_secret_key', $secret_key );
 		
 		// Remove existing exports

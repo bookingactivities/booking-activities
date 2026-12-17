@@ -180,9 +180,9 @@ function bookacti_get_string_between( $string, $start = '', $end = '' ) {
 /**
  * Encrypt a string
  * @since 1.7.15
- * @version 1.19.9
+ * @version 1.19.12
  * @param string $string
- * @param $context $string
+ * @param string $context
  * @return string
  */
 function bookacti_encrypt( $string, $context = '' ) {
@@ -190,12 +190,12 @@ function bookacti_encrypt( $string, $context = '' ) {
 	$secret_key = get_option( 'bookacti_secret_key' );
 	$secret_iv  = get_option( 'bookacti_secret_iv' );
 
-	if( ! $secret_key ) { $secret_key = md5( wp_rand() ); update_option( 'bookacti_secret_key', $secret_key ); }
-	if( ! $secret_iv )  { $secret_iv  = md5( wp_rand() ); update_option( 'bookacti_secret_iv', $secret_iv ); }
+	if( ! $secret_key ) { $secret_key = wp_generate_password( 64, false, false ); update_option( 'bookacti_secret_key', $secret_key ); }
+	if( ! $secret_iv )  { $secret_iv  = wp_generate_password( 64, false, false ); update_option( 'bookacti_secret_iv', $secret_iv ); }
 
 	if( $secret_key && $secret_iv && function_exists( 'openssl_encrypt' ) && version_compare( phpversion(), '5.3.3', '>=' ) ) {
-		$key       = hash( 'sha256', $context . $secret_key );
-		$iv        = substr( hash( 'sha256', $context . $secret_iv ), 0, 16 );
+		$key       = hash_hmac( 'sha256', $context . $secret_key, wp_salt( 'auth' ) );
+		$iv        = substr( hash_hmac( 'sha256', $context . $secret_iv, wp_salt( 'auth' ) ), 0, 16 );
 		$encrypted = openssl_encrypt( $string, 'AES-256-CBC', $key, 0, $iv );
 		$output    = $encrypted !== false ? base64_encode( $encrypted ) : '';
 	}
@@ -207,7 +207,7 @@ function bookacti_encrypt( $string, $context = '' ) {
 /**
  * Dencrypt a string
  * @since 1.7.15
- * @version 1.17.0
+ * @version 1.19.12
  * @param string $string
  * @param string $context
  * @return string
@@ -218,8 +218,8 @@ function bookacti_decrypt( $string, $context = '' ) {
 	$secret_iv  = get_option( 'bookacti_secret_iv' );
 	
 	if( $secret_key && $secret_iv && function_exists( 'openssl_decrypt' ) && version_compare( phpversion(), '5.3.3', '>=' ) ) {
-		$key     = hash( 'sha256', $context . $secret_key );
-		$iv      = substr( hash( 'sha256', $context . $secret_iv ), 0, 16 );
+		$key     = hash_hmac( 'sha256', $context . $secret_key, wp_salt( 'auth' ) );
+		$iv      = substr( hash_hmac( 'sha256', $context . $secret_iv, wp_salt( 'auth' ) ), 0, 16 );
 		$decoded = base64_decode( $string );
 		$output  = $decoded !== false ? openssl_decrypt( $decoded, 'AES-256-CBC', $key, 0, $iv ) : '';
 	}

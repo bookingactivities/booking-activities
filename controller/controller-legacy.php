@@ -3,6 +3,31 @@
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
 /**
+ * Update secret keys
+ * This function is temporary
+ * @since 1.19.12
+ * @global wpdb $wpdb
+ * @param string $old_version
+ */
+function bookacti_update_db_to_1_19_12( $old_version ) {
+	// Do it only once, when Booking Activities is updated for the first time to 1.19.12
+	if( ! $old_version || version_compare( $old_version, '1.19.12', '>=' ) ) { return; }
+	
+	delete_option( 'bookacti_secret_key' );
+	delete_option( 'bookacti_secret_iv' );
+	
+	global $wpdb;
+	
+	$query = 'DELETE FROM ' . BOOKACTI_TABLE_META . ' WHERE meta_key = "secret_key";';
+	$wpdb->query( $query ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+	
+	$query = 'DELETE FROM ' . $wpdb->usermeta . ' WHERE meta_key = "bookacti_secret_key";';
+	$wpdb->query( $query ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+}
+add_action( 'bookacti_db_updated', 'bookacti_update_db_to_1_19_12', 150 );
+
+
+/**
  * Delete serialized PHP objects from metadata
  * This function is temporary
  * @since 1.18.8

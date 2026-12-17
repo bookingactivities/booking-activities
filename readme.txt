@@ -325,6 +325,7 @@ If you don't receive a reply within 48h by email, a technical problem has probab
 == Changelog ==
 
 = 1.19.12 =
+* Breaking change - All existing export links and links containing a user_auth_key parameter are invalidated. You must generate new links.
 * Tweak - Set to ON by default the options to send notifications while changing a booking status or while rescheduling a booking
 * Fix - Empty weeks may still appear with "Trim empty days" option with certain views
 
@@ -448,6 +449,10 @@ If you don't receive a reply within 48h by email, a technical problem has probab
 
 
 == Upgrade Notice ==
+
+= 1.19.12 =
+Major changes in code:
+* All existing export links and links containing a user_auth_key parameter are invalidated. You must generate new links.
 
 = 1.19.0 =
 Major changes in code:

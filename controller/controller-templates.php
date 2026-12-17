@@ -165,7 +165,7 @@ add_action( 'wp_ajax_bookactiDeactivateTemplate', 'bookacti_controller_deactivat
 
 /**
  * AJAX Controller - Get calendar editor data by interval (events and bookings) 
- * @version 1.15.5
+ * @version 1.19.12
  */
 function bookacti_controller_get_calendar_editor_data_by_interval() {
 	// Check nonce
@@ -186,7 +186,7 @@ function bookacti_controller_get_calendar_editor_data_by_interval() {
 	
 	$group_ids = isset( $_POST[ 'group_ids' ] ) ? ( is_array( $_POST[ 'group_ids' ] ) ? $_POST[ 'group_ids' ] : ( is_string( $_POST[ 'group_ids' ] ) ? bookacti_maybe_decode_json( stripslashes( $_POST[ 'group_ids' ] ), true ) : array() ) ) : array();
 	$group_ids = bookacti_ids_to_array( $group_ids );
-	$groups_args = array( 'event_groups' => $group_ids, 'past_events' => 1, 'interval' => $interval, 'interval_started' => 1 );
+	$groups_args = array( 'templates' => array( $template_id ), 'event_groups' => $group_ids, 'past_events' => 1, 'interval' => $interval, 'interval_started' => 1 );
 	$groups = $group_ids ? bookacti_get_groups_of_events( $groups_args ) : array();
 	
 	$bookings_nb_args = array( 'templates' => array( $template_id ), 'events' => array_keys( $events[ 'data' ] ), 'interval' => $interval );

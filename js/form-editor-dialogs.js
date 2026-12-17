@@ -469,7 +469,7 @@ function bookacti_dialog_update_form_field( field_id, field_name ) {
 /**
  * Export events
  * @since 1.6.0
- * @version 1.15.5
+ * @version 1.19.12
  * @param {int} form_id
  */
 function bookacti_dialog_export_events( form_id ) {
@@ -507,17 +507,17 @@ function bookacti_dialog_export_events( form_id ) {
 				$j.ajax({
 					url: ajaxurl,
 					type: 'POST',
-					data: { 'action': 'bookactiResetExportEventsUrl', 
-							'form_id': form_id,
-							'nonce': nonce
-						},
+					data: {
+						'action': 'bookactiResetExportEventsUrl', 
+						'form_id': form_id,
+						'nonce': nonce
+					},
 					dataType: 'json',
 					success: function( response ) {
 						if( response.status === 'success' ) {
-							var new_export_events_url = $j( '#bookacti_export_events_url_secret' ).data( 'value' ).replace( response.old_secret_key, response.new_secret_key );
-							$j( '#bookacti_export_events_url_secret' ).data( 'value', new_export_events_url );
-							$j( '#bookacti_export_events_url_secret' ).attr( 'data-value', new_export_events_url );
-							$j( '#bookacti_export_events_url_secret' ).val( new_export_events_url );
+							$j( '#bookacti_export_events_url_secret' ).data( 'value', response.export_url );
+							$j( '#bookacti_export_events_url_secret' ).attr( 'data-value', response.export_url );
+							$j( '#bookacti_export_events_url_secret' ).val( response.export_url );
 							
 							$j( '#bookacti-export-events-dialog' ).append( '<div class="bookacti-notices"><ul class="bookacti-success-list"><li>' + response.message + '</li></ul></div>' ).show();
 							

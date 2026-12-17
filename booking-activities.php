@@ -340,7 +340,7 @@ add_action( 'wp_enqueue_scripts', 'bookacti_enqueue_frontend_scripts', 30 );
 
 /**
  * Activate Booking Activities
- * @version 1.19.9
+ * @version 1.19.12
  */
 function bookacti_activate() {
 	if( ! is_blog_installed() ) { return; }
@@ -361,7 +361,7 @@ function bookacti_activate() {
 	
 	// Create a secret key to allow to manually trigger certain cron tasks
 	$cron_key = get_option( 'bookacti_cron_key' );
-	if( ! $cron_key ) { update_option( 'bookacti_cron_key', md5( wp_rand() ) ); }
+	if( ! $cron_key ) { update_option( 'bookacti_cron_key', wp_generate_password( 64, false, false ) ); }
 	
 	// Update current version
 	delete_option( 'bookacti_version' );
