@@ -3059,7 +3059,7 @@ function bookacti_get_user_booking_list_private_columns() {
 /**
  * Get booking list items
  * @since 1.7.4
- * @version 1.16.45
+ * @version 1.20.0
  * @param array $filters
  * @param array $columns
  * @return string
@@ -3069,17 +3069,12 @@ function bookacti_get_user_booking_list_items( $filters, $columns = array() ) {
 	if( ! $columns ) { $columns = bookacti_get_user_booking_list_default_columns(); }
 	
 	// Remove private columns if not allowed
-	$current_user_id = get_current_user_id();
-	$display_private_columns = apply_filters( 'bookacti_user_booking_list_display_private_columns', bookacti_get_setting_value( 'bookacti_general_settings', 'display_private_columns' ) || ! empty( $filters[ 'display_private_columns' ] ), $filters, $columns );
+	$current_user_id                  = get_current_user_id();
+	$display_private_columns          = apply_filters( 'bookacti_user_booking_list_display_private_columns', bookacti_get_setting_value( 'bookacti_general_settings', 'display_private_columns' ) || ! empty( $filters[ 'display_private_columns' ] ), $filters, $columns );
 	$current_user_can_manage_bookings = apply_filters( 'bookacti_user_booking_list_can_manage_bookings', current_user_can( 'bookacti_manage_bookings' ) || current_user_can( 'bookacti_edit_bookings' ), $filters, $columns );
-	if( ! $display_private_columns ) {
-		$current_user_can_see_users_data = current_user_can( 'list_users' ) || current_user_can( 'edit_users' );
-		$is_current_user_list = $current_user_id && ( ( intval( $filters[ 'user_id' ] ) && intval( $filters[ 'user_id' ] ) === $current_user_id ) || ( count( $filters[ 'in__user_id' ] ) === 1 && intval( $filters[ 'in__user_id' ][ 0 ] ) && intval( $filters[ 'in__user_id' ][ 0 ] ) === $current_user_id ) );
-		$display_private_columns = $current_user_can_manage_bookings || $current_user_can_see_users_data || $is_current_user_list;
-	}
-	$private_columns = bookacti_get_user_booking_list_private_columns();
-	$is_customer_email_pivate = in_array( 'customer_email', $private_columns, true );
-	$is_customer_id_pivate = in_array( 'customer_id', $private_columns, true );
+	$private_columns                  = bookacti_get_user_booking_list_private_columns();
+	$is_customer_email_pivate         = in_array( 'customer_email', $private_columns, true );
+	$is_customer_id_pivate            = in_array( 'customer_id', $private_columns, true );
 	
 	// Check if we will need user data
 	$has_user_data = false;
@@ -3304,14 +3299,13 @@ function bookacti_get_user_booking_list_items( $filters, $columns = array() ) {
 		}
 		
 		// Remove the booking item if all the desired columns are empty
-		$current_user_row = is_numeric( $booking_list_item[ 'customer_id' ] ) && $current_user_id === intval( $booking_list_item[ 'customer_id' ] );
 		$empty_row = true;
 		foreach( $columns as $column ) {
 			$not_empty = ! empty( $booking_list_item[ $column ] ) || ( isset( $booking_list_item[ $column ] ) && in_array( $booking_list_item[ $column ], array( '0', 0 ), true ) );
 			// Replace private column value
 			// and make sure 'customer_id' and 'customer_display_name' columns don't display the customer email if not allowed
 			$private_column = false;
-			if( ! $display_private_columns && ! $current_user_row && $not_empty 
+			if( ! $display_private_columns && $not_empty 
 				&& ( in_array( $column, $private_columns, true ) 
 					|| ( $is_customer_email_pivate && in_array( $column, array( 'customer_id', 'customer_display_name' ), true ) && is_email( $booking_list_item[ $column ] ) )
 					|| ( $is_customer_id_pivate && $column === 'customer_display_name' && is_numeric( $booking_list_item[ 'customer_id' ] ) ) && strpos( $booking_list_item[ $column ], $booking_list_item[ 'customer_id' ] ) !== false
@@ -3340,16 +3334,63 @@ function bookacti_get_user_booking_list_items( $filters, $columns = array() ) {
 
 
 /**
- * Display a booking list
+ * Get default user booking list filters
+ * @since 1.20.0
+ * @return array
+ */
+function bookacti_get_user_booking_list_default_filters() {
+	$filters = array_merge( bookacti_get_default_booking_filters(), array(
+		'status'          => apply_filters( 'bookacti_user_booking_list_default_statuses', array( 'delivered', 'booked', 'pending', 'cancelled', 'refunded', 'refund_requested' ) ),
+		'group_by'        => 'booking_group',
+		'per_page'        => 10,
+		'user_id'         => 0,
+		'in__user_id'     => array(),
+		'not_in__user_id' => array()
+	) );
+	
+	// Get bookings for the user matching the user_auth_key
+	if( ! is_user_logged_in() && ! empty( $_REQUEST[ 'user_auth_key' ] ) ) {
+		$user_decrypted = sanitize_email( bookacti_decrypt( sanitize_text_field( $_REQUEST[ 'user_auth_key' ] ), 'user_auth' ) );
+		$user_email     = is_email( $user_decrypted ) ? $user_decrypted : '';
+		if( $user_email ) {
+			$filters[ 'in__user_id' ] = array( $user_email );
+			$user = get_user_by( 'email', $user_email );
+			if( $user ) {
+				$filters[ 'in__user_id' ][] = intval( $user->ID );
+			}
+		}
+	}
+	
+	// Get bookings for the current user by default
+	if( empty( $filters[ 'user_id' ] ) && empty( $filters[ 'in__user_id' ] ) ) {
+		$filters[ 'user_id' ] = get_current_user_id() ? get_current_user_id() : -1;
+	}
+	
+	return $filters;
+}
+
+
+/**
+ * Get user's booking list
  * @since 1.7.6
- * @version 1.19.8
+ * @version 1.20.0
+ * @global int $bookacti_booking_list_count
  * @param array $filters
  * @param array $columns
  * @param int $per_page
  * @return string
  */
-function bookacti_get_user_booking_list( $filters, $columns = array(), $per_page = 10 ) {
-	if( ! $columns ) { $columns = bookacti_get_user_booking_list_default_columns(); }
+function bookacti_get_user_booking_list( $filters = array(), $columns = array(), $per_page = 10 ) {
+	// Set default parameters
+	if( ! $filters ) {
+		$filters = bookacti_get_user_booking_list_default_filters();
+	}
+	if( ! $columns ) {
+		$columns = bookacti_get_user_booking_list_default_columns();
+	}
+	
+	// Let third party change the filters
+	$filters = apply_filters( 'bookacti_user_booking_list_booking_filters', $filters, $columns, $per_page );
 	
 	// Set a counter of bookings list displayed on the same page
 	if( empty( $GLOBALS[ 'bookacti_booking_list_count' ] ) ) { $GLOBALS[ 'bookacti_booking_list_count' ] = 0; }
@@ -3360,7 +3401,7 @@ function bookacti_get_user_booking_list( $filters, $columns = array(), $per_page
 	$bookings_nb = bookacti_get_number_of_booking_rows( $filters );
 	
 	// Pagination
-	if( ! $per_page ) { $per_page = 9999; }
+	if( ! $per_page ) { $per_page = 200; }
 	$page_nb               = ! empty( $_GET[ 'bookacti_booking_list_paged_' . $bookacti_booking_list_count ] ) ? intval( $_GET[ 'bookacti_booking_list_paged_' . $bookacti_booking_list_count ] ) : 1;
 	$page_max              = ceil( $bookings_nb / intval( $per_page ) );
 	$filters[ 'per_page' ] = intval( $per_page );

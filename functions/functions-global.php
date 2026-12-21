@@ -180,7 +180,7 @@ function bookacti_get_string_between( $string, $start = '', $end = '' ) {
 /**
  * Encrypt a string
  * @since 1.7.15
- * @version 1.19.12
+ * @version 1.20.0
  * @param string $string
  * @param string $context
  * @return string
@@ -207,7 +207,7 @@ function bookacti_encrypt( $string, $context = '' ) {
 /**
  * Dencrypt a string
  * @since 1.7.15
- * @version 1.19.12
+ * @version 1.20.0
  * @param string $string
  * @param string $context
  * @return string
@@ -629,7 +629,7 @@ function bookacti_get_active_add_ons( $prefix = '', $exclude = array( 'balau' ) 
 /**
  * Get add-on data by prefix
  * @since 1.7.14
- * @version 1.19.9
+ * @version 1.20.0
  * @param string $prefix
  * @param array $exclude
  * @return array
@@ -658,7 +658,7 @@ function bookacti_get_add_ons_data( $prefix = '', $exclude = array( 'balau' ) ) 
 			'plugin_name' => 'ba-prices-and-credits', 
 			'end_of_life' => '', 
 			'download_id' => 438,
-			'min_version' => '1.9.6'
+			'min_version' => '1.9.7'
 		),
 		'baaf' => array(
 			'title'       => 'Advanced Forms', 
@@ -666,7 +666,7 @@ function bookacti_get_add_ons_data( $prefix = '', $exclude = array( 'balau' ) ) 
 			'plugin_name' => 'ba-advanced-forms', 
 			'end_of_life' => '', 
 			'download_id' => 2705,
-			'min_version' => '1.5.11'
+			'min_version' => '1.5.12'
 		),
 		'baofc' => array(
 			'title'	      => 'Order for Customers', 

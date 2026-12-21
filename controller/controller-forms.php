@@ -1896,7 +1896,7 @@ add_action( 'bookacti_form_editor_field_actions_after', 'bookacti_add_login_fiel
 /**
  * AJAX Controller - Reset form export events URL
  * @since 1.6.0
- * @version 1.19.12
+ * @version 1.20.0
  */
 function bookacti_controller_reset_form_export_events_url() {
 	$form_id = $_POST[ 'form_id' ];

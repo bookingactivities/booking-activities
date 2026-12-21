@@ -469,7 +469,7 @@ function bookacti_dialog_update_form_field( field_id, field_name ) {
 /**
  * Export events
  * @since 1.6.0
- * @version 1.19.12
+ * @version 1.20.0
  * @param {int} form_id
  */
 function bookacti_dialog_export_events( form_id ) {

@@ -4,7 +4,7 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
 
 /**
  * Init Booking Activities settings
- * @version 1.19.9
+ * @version 1.20.0
  */
 function bookacti_init_settings() { 
 	/* General settings Section - 1 - Misc */
@@ -99,22 +99,6 @@ function bookacti_init_settings() {
 		'bookacti_general_settings', 
 		'bookacti_settings_section_general' 
 	);
-
-	add_settings_field(
-		'display_private_columns', 
-		esc_html__( 'Allow private columns in frontend booking lists', 'booking-activities' ), 
-		'bookacti_settings_field_display_private_columns_callback', 
-		'bookacti_general_settings', 
-		'bookacti_settings_section_general' 
-	);
-	
-	add_settings_field(
-		'delete_data_on_uninstall', 
-		esc_html__( 'Delete data on uninstall', 'booking-activities' ), 
-		'bookacti_settings_field_delete_data_on_uninstall_callback', 
-		'bookacti_general_settings', 
-		'bookacti_settings_section_general' 
-	);
 	
 	
 	/* General settings Section - 2 - Price */
@@ -169,6 +153,36 @@ function bookacti_init_settings() {
 		'bookacti_settings_field_price_decimals_number_callback', 
 		'bookacti_general_settings', 
 		'bookacti_settings_section_general_price'
+	);
+	
+	
+	/* General settings Section - 3 - Danger zone */
+	add_settings_section( 
+		'bookacti_settings_section_general_danger_zone',
+		esc_html__( 'Danger zone', 'booking-activities' ),
+		'bookacti_settings_section_general_danger_zone_callback',
+		'bookacti_general_settings',
+		array(
+			'before_section' => '<div class="%s">',
+			'after_section'  => '</div>',
+			'section_class'  => 'bookacti-settings-section-danger-zone'
+		)
+	);
+	
+	add_settings_field(
+		'display_private_columns', 
+		esc_html__( 'Allow private columns in frontend booking lists', 'booking-activities' ), 
+		'bookacti_settings_field_display_private_columns_callback', 
+		'bookacti_general_settings', 
+		'bookacti_settings_section_general_danger_zone' 
+	);
+	
+	add_settings_field(
+		'delete_data_on_uninstall', 
+		esc_html__( 'Delete data on uninstall', 'booking-activities' ), 
+		'bookacti_settings_field_delete_data_on_uninstall_callback', 
+		'bookacti_general_settings', 
+		'bookacti_settings_section_general_danger_zone' 
 	);
 	
 	

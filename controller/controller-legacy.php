@@ -5,13 +5,13 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
 /**
  * Update secret keys
  * This function is temporary
- * @since 1.19.12
+ * @since 1.20.0
  * @global wpdb $wpdb
  * @param string $old_version
  */
-function bookacti_update_db_to_1_19_12( $old_version ) {
-	// Do it only once, when Booking Activities is updated for the first time to 1.19.12
-	if( ! $old_version || version_compare( $old_version, '1.19.12', '>=' ) ) { return; }
+function bookacti_update_db_to_1_20_0( $old_version ) {
+	// Do it only once, when Booking Activities is updated for the first time to 1.20.0
+	if( ! $old_version || version_compare( $old_version, '1.20.0', '>=' ) ) { return; }
 	
 	delete_option( 'bookacti_secret_key' );
 	delete_option( 'bookacti_secret_iv' );
@@ -24,7 +24,7 @@ function bookacti_update_db_to_1_19_12( $old_version ) {
 	$query = 'DELETE FROM ' . $wpdb->usermeta . ' WHERE meta_key = "bookacti_secret_key";';
 	$wpdb->query( $query ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
 }
-add_action( 'bookacti_db_updated', 'bookacti_update_db_to_1_19_12', 150 );
+add_action( 'bookacti_db_updated', 'bookacti_update_db_to_1_20_0', 150 );
 
 
 /**

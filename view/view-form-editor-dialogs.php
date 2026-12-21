@@ -2,7 +2,7 @@
 /**
  * Form editor dialogs
  * @since 1.5.0
- * @version 1.19.12
+ * @version 1.20.0
  */
 
 // Exit if accessed directly

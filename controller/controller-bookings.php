@@ -1032,7 +1032,7 @@ add_action( 'wp_ajax_nopriv_bookactiRescheduleBookings', 'bookacti_controller_re
 /**
  * AJAX Controller - Send a notification for bookings (groups)
  * @since 1.16.0
- * @version 1.19.12
+ * @version 1.20.0
  */
 function bookacti_controller_send_bookings_notification() {
 	// Check nonce
@@ -1395,7 +1395,7 @@ add_action( 'bookacti_clean_expired_exports', 'bookacti_clean_expired_exports' )
 /**
  * Generate the export bookings URL according to current filters and export settings
  * @since 1.6.0
- * @version 1.19.12
+ * @version 1.20.0
  */
 function bookacti_controller_generate_export_bookings_url() {
 	// Check nonce

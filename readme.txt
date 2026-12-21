@@ -3,7 +3,7 @@ Contributors: bookingactivities, yoancutillas
 Donate link: https://www.paypal.com/cgi-bin/webscr?cmd=_s-xclick&hosted_button_id=7EKU434L7NEVC
 Tags: booking, reservation, booking form, woocommerce booking, booking events
 Tested up to: 7.2
-Stable tag: 1.19.12
+Stable tag: 1.20.0
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -324,10 +324,15 @@ If you don't receive a reply within 48h by email, a technical problem has probab
 
 == Changelog ==
 
-= 1.19.12 =
-* Breaking change - All existing export links and links containing a user_auth_key parameter are invalidated. You must generate new links.
+= 1.20.0 =
+* Breaking change - Security: All existing export links and links containing a user_auth_key parameter are invalidated. You must generate new links.
+* Breaking change - Security: [bookingactivities_list] shortcode no longer authorize displaying others' bookings, except with the user_auth_key URL parameter.
+* Breaking change - Security: Remove {shortcode}{/shortcode} notification tag.
 * Tweak - Set to ON by default the options to send notifications while changing a booking status or while rescheduling a booking
+* Tweak - Move "Allow private columns in frontend booking lists" and "Delete data on uninstall" options to a "Danger zone" section and add warnings
 * Fix - Empty weeks may still appear with "Trim empty days" option with certain views
+* Dev - Refactor bookacti_user_booking_list_booking_filters hook trigger and parameters
+* Lib - Update FullCalendar to 7.2.0
 
 = 1.19.11 - 2026/12/10 =
 * Fix - Security: Restrict booking selection according to capabilities before any action
@@ -450,7 +455,7 @@ If you don't receive a reply within 48h by email, a technical problem has probab
 
 == Upgrade Notice ==
 
-= 1.19.12 =
+= 1.20.0 =
 Major changes in code:
 * All existing export links and links containing a user_auth_key parameter are invalidated. You must generate new links.
 

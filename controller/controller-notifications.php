@@ -35,7 +35,7 @@ add_action( 'bookacti_deactivate', 'bookacti_deregister_cron_event_to_clean_late
 /**
  * Controller - Send async notifications
  * @since 1.16.0
- * @version 1.19.12
+ * @version 1.20.0
  */
 function bookacti_controller_send_async_notifications() {
 	// Do not send on AJAX calls to avoid multiple calls and expired cache
@@ -186,17 +186,32 @@ add_filter( 'bookacti_notifications_tags_values', 'bookacti_format_reschedule_no
 /**
  * Display private columns of bookings list in notifications
  * @since 1.8.6
+ * @version 1.20.0
+ * @global boolean $bookacti_notification_to_admin
  * @param boolean $allowed
  * @param array $filters
  * @param array $columns
  * @return boolean
  */
 function bookacti_display_private_columns_in_notifications( $allowed, $filters, $columns ) {
-	if( ! empty( $GLOBALS[ 'bookacti_notification_private_columns' ] ) ) { $allowed = 1; }
-	return $allowed;
+	return isset( $GLOBALS[ 'bookacti_notification_to_admin' ] ) ? (bool) $GLOBALS[ 'bookacti_notification_to_admin' ] || bookacti_get_setting_value( 'bookacti_general_settings', 'display_private_columns' ) || ! empty( $filters[ 'display_private_columns' ] ) : $allowed;
 }
 add_filter( 'bookacti_user_booking_list_display_private_columns', 'bookacti_display_private_columns_in_notifications', 10, 3 );
-add_filter( 'bookacti_user_booking_list_can_manage_bookings', 'bookacti_display_private_columns_in_notifications', 10, 3 );
+
+
+/**
+ * Display admin links in bookings list in notifications
+ * @since 1.20.0
+ * @global boolean $bookacti_notification_to_admin
+ * @param boolean $is_admin
+ * @param array $filters
+ * @param array $columns
+ * @return boolean
+ */
+function bookacti_display_admin_links_in_booking_list_in_notifications( $is_admin, $filters, $columns ) {
+	return isset( $GLOBALS[ 'bookacti_notification_to_admin' ] ) ? (bool) $GLOBALS[ 'bookacti_notification_to_admin' ] : $is_admin;
+}
+add_filter( 'bookacti_user_booking_list_can_manage_bookings', 'bookacti_display_admin_links_in_booking_list_in_notifications', 10, 3 );
 
 
 

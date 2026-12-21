@@ -1,7 +1,7 @@
 <?php 
 /**
  * Frontend and Backend booking dialogs
- * @version 1.19.12
+ * @version 1.20.0
  */
 
 // Exit if accessed directly

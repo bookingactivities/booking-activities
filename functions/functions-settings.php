@@ -466,37 +466,6 @@ function bookacti_settings_field_default_calendar_view_threshold_callback() {
 }
 
 
-/**
- * Display "Booking list private columns" setting
- * @since 1.8.0
- */
-function bookacti_settings_field_display_private_columns_callback() {
-	$args = array(
-		'type'  => 'checkbox',
-		'name'  => 'bookacti_general_settings[display_private_columns]',
-		'id'    => 'display_private_columns',
-		'value' => bookacti_get_setting_value( 'bookacti_general_settings', 'display_private_columns' ),
-		'tip'   => esc_html__( 'Allow to display private data in frontend booking lists (customers ids, names, emails, phones, roles...).', 'booking-activities' )
-	);
-	bookacti_display_field( $args );
-}
-
-
-/**
- * Display "Delete data while uninstalling" setting
- * @since 1.6.0
- */
-function bookacti_settings_field_delete_data_on_uninstall_callback() {
-	$args = array(
-		'type'  => 'checkbox',
-		'name'  => 'bookacti_general_settings[delete_data_on_uninstall]',
-		'id'    => 'delete_data_on_uninstall',
-		'value' => bookacti_get_setting_value( 'bookacti_general_settings', 'delete_data_on_uninstall' ),
-		'tip'   => esc_html__( 'Delete all Booking Activities data (calendars, forms, bookings, settings...) when you uninstall Booking Activities.', 'booking-activities' )
-	);
-	bookacti_display_field( $args );
-}
-
 
 
 // PRICE SETTINGS
@@ -599,8 +568,55 @@ function bookacti_settings_field_price_decimals_number_callback() {
 
 
 
+// DANGER ZONE SETTINGS
 
-// CANCELLATION SETTINGS 
+
+/**
+ * Display price settings section
+ * @since 1.20.0
+ */
+function bookacti_settings_section_general_danger_zone_callback() {
+	do_action( 'bookacti_settings_danger_zone_section' );
+}
+
+
+/**
+ * Display "Booking list private columns" setting
+ * @since 1.8.0
+ */
+function bookacti_settings_field_display_private_columns_callback() {
+	$args = array(
+		'type'  => 'checkbox',
+		'name'  => 'bookacti_general_settings[display_private_columns]',
+		'id'    => 'display_private_columns',
+		'value' => bookacti_get_setting_value( 'bookacti_general_settings', 'display_private_columns' ),
+		'tip'   => esc_html__( 'Allow to display private data in frontend booking lists (customers ids, names, emails, phones, roles...).', 'booking-activities' ),
+		'after' => '<div class="bookacti-warning"><span class="dashicons dashicons-warning"></span><span><ul class="bookacti-error-list"><li>' . esc_html__( 'Enabling this option may compromise your customers\' private data.', 'booking-activities' ) . '</li></ul></span></div>'
+	);
+	bookacti_display_fields( array( 'display_private_columns' => $args ) );
+}
+
+
+/**
+ * Display "Delete data while uninstalling" setting
+ * @since 1.6.0
+ */
+function bookacti_settings_field_delete_data_on_uninstall_callback() {
+	$args = array(
+		'type'  => 'checkbox',
+		'name'  => 'bookacti_general_settings[delete_data_on_uninstall]',
+		'id'    => 'delete_data_on_uninstall',
+		'value' => bookacti_get_setting_value( 'bookacti_general_settings', 'delete_data_on_uninstall' ),
+		'tip'   => esc_html__( 'Delete all Booking Activities data (calendars, forms, bookings, settings...) when you uninstall Booking Activities.', 'booking-activities' ),
+		'after' => '<div class="bookacti-warning"><span class="dashicons dashicons-warning"></span><span><ul class="bookacti-error-list"><li>' . esc_html__( 'Enabling this option may result in a total loss of data (calendars, bookings, forms, etc.).', 'booking-activities' ) . '</li></ul></span></div>'
+	);
+	bookacti_display_fields( array( 'delete_data_on_uninstall' => $args ) );
+}
+
+
+
+
+// CANCELLATION SETTINGS
 
 /**
  * Activate cancellation for customers

@@ -504,7 +504,7 @@ function bookacti_dialog_refund_confirmation( message ) {
 /**
  * Change Bookings Status
  * @since 1.16.0
- * @version 1.19.12
+ * @version 1.20.0
  * @param {Object} booking_selection
  */
 function bookacti_dialog_change_bookings_status( booking_selection ) {
@@ -791,7 +791,7 @@ function bookacti_dialog_change_bookings_quantity( booking_selection ) {
 /**
  * Reschedule bookings dialog
  * @since 1.16.0
- * @version 1.19.12
+ * @version 1.20.0
  * @param {Object} booking_selection
  */
 function bookacti_dialog_reschedule_bookings( booking_selection ) {

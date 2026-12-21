@@ -272,7 +272,7 @@ $j( document ).ready( function() {
 
 /**
  * Initialize the calendar
- * @version 1.19.12
+ * @version 1.20.0
  * @param {HTMLElement} booking_system
  * @param {boolean} reload_events
  */
@@ -630,7 +630,7 @@ function bookacti_set_calendar_up( booking_system, reload_events ) {
 		/**
 		 * Add classes to the Month text within the day cell
 		 * @since 1.19.0
-		 * @version 1.19.12
+		 * @version 1.20.0
 		 * @param {Object} info Same as dayCellClass
 		 * @returns {String}
 		 */

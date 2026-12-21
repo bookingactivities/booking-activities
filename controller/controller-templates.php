@@ -165,7 +165,7 @@ add_action( 'wp_ajax_bookactiDeactivateTemplate', 'bookacti_controller_deactivat
 
 /**
  * AJAX Controller - Get calendar editor data by interval (events and bookings) 
- * @version 1.19.12
+ * @version 1.20.0
  */
 function bookacti_controller_get_calendar_editor_data_by_interval() {
 	// Check nonce

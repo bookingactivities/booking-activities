@@ -1133,7 +1133,7 @@ function bookacti_format_notification_managers( $notification_managers = array()
 /**
  * Get notifications tags
  * @since 1.2.0
- * @version 1.18.6
+ * @version 1.20.0
  * @param string $notification_id Optional.
  * @return array
  */
@@ -1168,8 +1168,7 @@ function bookacti_get_notifications_tags( $notification_id = '' ) {
 		'{user_ical_url}'          => esc_html__( 'URL to export the user list of bookings in ical format. You can append the "start" and "end" parameters with relative time format to this URL (e.g.: {user_ical_url}&start=today&end=next+year). If the user has booked without account, only the current booking is exported.', 'booking-activities' ),
 		'{booking_ical_url}'       => esc_html__( 'URL to export the current booking in ical format.', 'booking-activities' ),
 		'{price}'                  => esc_html__( 'Booking price, with currency.', 'booking-activities' ),
-		'{price_raw}'              => esc_html__( 'Booking price, without currency.', 'booking-activities' ),
-		'{shortcode}{/shortcode}'  => esc_html__( 'Use any shortcode between these tags.', 'booking-activities' )
+		'{price_raw}'              => esc_html__( 'Booking price, without currency.', 'booking-activities' )
 	);
 	
 	if( substr( $notification_id, 0, 6 ) === 'admin_' ) {
@@ -1200,7 +1199,8 @@ function bookacti_get_notifications_tags( $notification_id = '' ) {
 /**
  * Get notifications tags and values corresponding to given booking
  * @since 1.2.0
- * @version 1.19.12
+ * @version 1.20.0
+ * @global boolean $bookacti_notification_to_admin
  * @param object $booking
  * @param string $booking_type 'group' or 'single'
  * @param array $notification
@@ -1209,12 +1209,12 @@ function bookacti_get_notifications_tags( $notification_id = '' ) {
  */
 function bookacti_get_notifications_tags_values( $booking, $booking_type, $notification, $args = array() ) {
 	// Event booking list default attributes
-	$event_booking_list_atts = array(
-		'user_id'  => 'all',
-		'status'   => 'delivered,booked,pending',
-		'columns'  => 'booking_id,status,quantity,customer_display_name,customer_email',
-		'per_page' => 999999,
-		'group_by' => 'booking_group'
+	$event_booking_list_required_atts = array();
+	$event_booking_list_default_atts  = array(
+		'status'   => array( 'delivered', 'booked', 'pending' ),
+		'per_page' => 200,
+		'group_by' => 'booking_group',
+		'columns'  => array( 'booking_id', 'status', 'quantity', 'customer_display_name', 'customer_email' )
 	);
 	
 	$tags = $booking_data = array();
@@ -1240,7 +1240,8 @@ function bookacti_get_notifications_tags_values( $booking, $booking_type, $notif
 			$booking_data[ '{activity_id}' ]       = $booking->category_id;
 			$booking_data[ '{activity_title}' ]    = ! empty( $booking->category_title ) ? apply_filters( 'bookacti_translate_text', $booking->category_title ) : '';
 			
-			$event_booking_list_atts[ 'event_group_id' ] = $booking->event_group_id;
+			$event_booking_list_required_atts[ 'in__event_group_id' ]     = array( $booking->event_group_id );
+			$event_booking_list_required_atts[ 'in__booking_group_date' ] = array( $booking->group_date );
 			
 		} else {
 			$bookings = array( $booking );
@@ -1258,16 +1259,16 @@ function bookacti_get_notifications_tags_values( $booking, $booking_type, $notif
 			$booking_data[ '{activity_id}' ]       = $booking->activity_id;
 			$booking_data[ '{activity_title}' ]    = ! empty( $booking->activity_title ) ? apply_filters( 'bookacti_translate_text', $booking->activity_title ) : '';
 		
-			$event_booking_list_atts[ 'event_id' ]    = $booking->event_id;
-			$event_booking_list_atts[ 'event_start' ] = $booking->event_start;
-			$event_booking_list_atts[ 'event_end' ]   = $booking->event_end;
+			$event_booking_list_required_atts[ 'event_id' ]    = $booking->event_id;
+			$event_booking_list_required_atts[ 'event_start' ] = $booking->event_start;
+			$event_booking_list_required_atts[ 'event_end' ]   = $booking->event_end;
 		}
 		
 		// Build the booking lists
 		$sorted_bookings                       = bookacti_sort_events_array_by_dates( $bookings, false, false, array( 'start' => 'event_start', 'end' => 'event_end' ) );
 		$booking_data[ '{booking_list}' ]      = bookacti_get_formatted_booking_events_list( $sorted_bookings, true, false );
 		$booking_data[ '{booking_list_raw}' ]  = bookacti_get_formatted_booking_events_list_raw( $sorted_bookings );
-		$tags[ '{_booking_list}' ]             = $booking_data[ '{booking_list}' ] ? '<ul class="bookacti-booking-events-list bookacti-custom-scrollbar" style="clear:both;" >' . $booking_data[ '{booking_list}' ] . '</ul>' : '';
+		$tags[ '{_booking_list}' ]             = $booking_data[ '{booking_list}' ] ? '<ul class="bookacti-booking-events-list bookacti-custom-scrollbar" style="clear:both;">' . $booking_data[ '{booking_list}' ] . '</ul>' : '';
 		$tags[ '{_booking_list_raw}' ]         = $booking_data[ '{booking_list_raw}' ];
 		if( ! empty( $args[ 'additional_bookings' ] ) ) {
 			$booking_list_raw_single = $booking_type === 'single' ? $booking_data[ '{booking_list_raw}' ] : '';
@@ -1351,6 +1352,41 @@ function bookacti_get_notifications_tags_values( $booking, $booking_type, $notif
 		$tags[ $default_tag ] = isset( $booking_data[ $default_tag ] ) ? $booking_data[ $default_tag ] : '';
 	}
 	
+	// Generate the default booking list for the {event_booking_list}{/event_booking_list} tag without parameters
+	$GLOBALS[ 'bookacti_notification_to_admin' ]         = substr( $notification[ 'id' ], 0, 6 ) === 'admin_' ? true : false;
+	$event_booking_list_default_filters                  = $booking ? bookacti_format_booking_filters( array_merge( $event_booking_list_default_atts, $event_booking_list_required_atts ) ) : array();
+	$tags[ '{event_booking_list}{/event_booking_list}' ] = $booking ? bookacti_get_user_booking_list( $event_booking_list_default_filters, $event_booking_list_default_atts[ 'columns' ], $event_booking_list_default_atts[ 'per_page' ] ) : '';
+	
+	// Find all {event_booking_list}...{/event_booking_list} tags with custom parameters and generate the corresponding booking lists
+	$channel_names = bookacti_get_notification_channel_names();
+	foreach( $channel_names as $channel_name ) {
+		$message = ! empty( $notification[ $channel_name ][ 'message' ] ) ? $notification[ $channel_name ][ 'message' ] : '';
+		$message = str_replace( '{event_booking_list}{/event_booking_list}', '', $message );
+		
+		while( $_event_booking_list_atts_str = bookacti_get_string_between( $message, '{event_booking_list}', '{/event_booking_list}' ) ) {
+			$_event_booking_list_atts = shortcode_parse_atts( $_event_booking_list_atts_str );
+			$_event_booking_list_atts = array_change_key_case( (array) $_event_booking_list_atts, CASE_LOWER );
+			$_event_booking_list_atts = array_diff_key( $_event_booking_list_atts, array_flip( array( 'templates', 'user_id', 'in__user_id', 'not_in__user_id', 'event_group_id', 'event_id', 'event_start', 'event_end', 'in__event_id', 'not_in__event_id', 'in__event_group_id', 'not_in__event_group_id', 'in__booking_group_date', 'not_in__booking_group_date', 'fetch_meta', 'display_private_columns' ) ) );
+			$_event_booking_list_atts = bookacti_format_string_booking_filters( $_event_booking_list_atts );
+			$_event_booking_list_atts = array_merge( $event_booking_list_default_atts, $_event_booking_list_atts, $event_booking_list_required_atts );
+			
+			$_booking_list_filters  = bookacti_format_booking_filters( $_event_booking_list_atts );
+			$_booking_list_columns  = array_diff_key( $_event_booking_list_atts[ 'columns' ], array_flip( array( 'actions' ) ) );
+			if( ! $_booking_list_columns ) {
+				$_booking_list_columns = $event_booking_list_default_atts[ 'columns' ];
+			}
+			$_booking_list_per_page = $_event_booking_list_atts[ 'per_page' ];
+			$_booking_list_html     = $booking ? bookacti_get_user_booking_list( $_booking_list_filters, $_booking_list_columns, $_booking_list_per_page ) : '';
+			
+			$_tag          = '{event_booking_list}' . $_event_booking_list_atts_str . '{/event_booking_list}';
+			$tags[ $_tag ] = $_booking_list_html;
+			$message       = str_replace( $_tag, '', $message );
+		}
+	}
+	$tags[ '{event_booking_list}' ]  = '';
+	$tags[ '{/event_booking_list}' ] = '';
+	unset( $GLOBALS[ 'bookacti_notification_to_admin' ] );
+	
 	// Replace or add tags values
 	if( ! empty( $args[ 'tags' ] ) ) {
 		$tags = bookacti_associative_array_replace_recursive( $args[ 'tags' ], $tags );
@@ -1363,13 +1399,6 @@ function bookacti_get_notifications_tags_values( $booking, $booking_type, $notif
 	foreach( $tag_values as $tag => $value ) {
 		$tag_values[ $tag ] = str_replace( array( '{', '}', '[', ']' ), array( '&#123;', '&#125;', '&#91;', '&#93;' ), $value );
 	}
-	
-	// Transform event booking list tag into [bookingactivities_list] shortcode tags
-	$default_args_str = '';
-	foreach( $event_booking_list_atts as $key => $value ) { $default_args_str .= ' ' . sanitize_title_with_dashes( $key ) . '="' . esc_attr( $value ) . '"'; }
-	$tags[ '{event_booking_list}' ]  = '{shortcode}[bookingactivities_list' . $default_args_str. ' ';
-	$tags[ '{/event_booking_list}' ] = ']{/shortcode}';
-	$GLOBALS[ 'bookacti_notification_private_columns' ] = substr( $notification[ 'id' ], 0, 6 ) === 'admin_' ? 1 : 0;
 	
 	return $tag_values;
 }
@@ -1696,13 +1725,6 @@ function bookacti_send_email_notification( $notification, $tags = array(), $args
 	// Process main booking tags
 	$subject = str_replace( array_keys( $tags ), array_values( $tags ), $subject );
 	$message = str_replace( array_keys( $tags ), array_values( $tags ), $message );
-	
-	// Do shortcodes
-	while( $shortcode = bookacti_get_string_between( $message, '{shortcode}', '{/shortcode}' ) ) {
-		$shortcode_done = do_shortcode( $shortcode );
-		if( $shortcode_done === $shortcode ) { $shortcode_done = ''; }
-		$message = str_replace( '{shortcode}' . $shortcode . '{/shortcode}', $shortcode_done, $message );
-	}
 	
 	$from_name  = bookacti_get_setting_value( 'bookacti_notifications_settings', 'notifications_from_name' );
 	$from_email = bookacti_get_setting_value( 'bookacti_notifications_settings', 'notifications_from_email' );

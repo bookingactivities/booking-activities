@@ -2373,6 +2373,7 @@ add_filter( 'woocommerce_account_menu_items', 'bookacti_wc_account_menu_items', 
 /**
  * Display the content of the "Bookings" tab in My Account
  * @since 1.16.42 (was bookacti_display_my_account_bookings_tab_content)
+ * @version 1.20.0
  */
 function bookacti_wc_account_bookings_endpoint() {
 	$page_id    = intval( bookacti_get_setting_value( 'bookacti_account_settings', 'wc_my_account_bookings_page_id' ) );
@@ -2381,8 +2382,8 @@ function bookacti_wc_account_bookings_endpoint() {
 	
 	if( $page && ! $is_trashed && ! empty( $page->post_content ) ) {
 		echo apply_filters( 'the_content', apply_filters( 'patips_translate_text_external', $page->post_content, false, true, array( 'domain' => 'wordpress', 'object_type' => 'page', 'object_id' => $page_id, 'field' => 'post_content' ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-	} else {
-		echo do_shortcode( '[bookingactivities_list]' );
+	} else { 
+		echo bookacti_get_user_booking_list();
 	}
 }
 add_action( 'woocommerce_account_bookings_endpoint', 'bookacti_wc_account_bookings_endpoint', 10 );

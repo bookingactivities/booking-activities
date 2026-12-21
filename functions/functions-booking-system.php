@@ -97,7 +97,7 @@ function bookacti_get_booking_system( $atts ) {
 /**
  * Get booking system data
  * @since 1.7.4
- * @version 1.17.1
+ * @version 1.20.0
  * @param array $atts (see bookacti_format_booking_system_attributes())
  * @return array
  */
@@ -362,9 +362,10 @@ function bookacti_get_booking_system_data( $atts ) {
 			// Get the booking list for each events
 			if( $atts[ 'tooltip_booking_list' ] && $events[ 'events' ] && $events[ 'data' ] ) {
 				$booking_filters = array(
-					'from'         => $events_interval[ 'start' ],
-					'to'           => $events_interval[ 'end' ],
-					'in__event_id' => array_keys( $events[ 'data' ] ),
+					'from'                    => $events_interval[ 'start' ],
+					'to'                      => $events_interval[ 'end' ],
+					'in__event_id'            => array_keys( $events[ 'data' ] ),
+					'display_private_columns' => $atts[ 'id' ] === 'bookacti-booking-system-bookings-page' && ( current_user_can( 'bookacti_manage_bookings' ) || current_user_can( 'bookacti_edit_bookings' ) )
 				);
 				if( $atts[ 'bookings_only' ] ) {
 					$booking_filters[ 'status' ]      = $atts[ 'status' ];

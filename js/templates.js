@@ -114,7 +114,7 @@ $j( document ).ready( function() {
 
 /**
  * Initialize and display the template calendar
- * @version 1.19.12
+ * @version 1.20.0
  */
 function bookacti_load_template_calendar() {
 	var booking_system = $j( '#bookacti-template-calendar' );
@@ -497,7 +497,7 @@ function bookacti_load_template_calendar() {
 		/**
 		 * Add classes to the Month text within the day cell
 		 * @since 1.19.0
-		 * @version 1.19.12
+		 * @version 1.20.0
 		 * @param {Object} info Same as dayCellClass
 		 * @returns {String}
 		 */

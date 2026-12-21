@@ -294,7 +294,7 @@ function bookacti_serialize_object( form ) {
 /**
  * Init selectbox with AJAX search
  * @since 1.7.19
- * @version 1.19.12
+ * @version 1.20.0
  */
 function bookacti_select2_init() {
 	if( ! $j.fn.select2 ) { return; }
