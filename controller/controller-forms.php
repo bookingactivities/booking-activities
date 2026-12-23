@@ -7,21 +7,19 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
 /**
  * Display the form field 'calendar'
  * @since 1.5.0
- * @version 1.19.8
+ * @version 1.20.0
  * @param array $field
  * @param string $instance_id
  * @param string $context
  */
 function bookacti_display_form_field_calendar( $field, $instance_id, $context ) {
 	// Do not keep ID and class (already used for the container)
-	$field[ 'id' ] = $instance_id; 
+	$field[ 'id' ]    = $instance_id; 
 	$field[ 'class' ] = '';
 	
 	// Do not auto load on form editor
 	// So that if a JS error occurs, you can still change the calendar settings and try to fix it
 	if( $context === 'edit' ) { $field[ 'auto_load' ] = 0; }
-	
-	$field = apply_filters( 'bookacti_form_field_calendar_attributes', $field, $instance_id, $context );
 	
 	$booking_system_atts = bookacti_get_calendar_field_booking_system_attributes( $field );
 	

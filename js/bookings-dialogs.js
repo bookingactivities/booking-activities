@@ -807,9 +807,10 @@ function bookacti_dialog_reschedule_bookings( booking_selection ) {
 		});
 	}
 	
-	var booking_system    = $j( '#bookacti-booking-system-reschedule.bookacti-booking-system' );
-	var booking_system_id = booking_system.attr( 'id' );
-	var booking_quantity  = 1;
+	var booking_system      = $j( '#bookacti-booking-system-reschedule.bookacti-booking-system' );
+	var booking_system_id   = booking_system.attr( 'id' );
+	var booking_quantity    = 1;
+	var original_attributes = $j.extend( true, {}, bookacti.booking_system[ booking_system_id ] );
 	
 	// Clear and reset dialog
 	booking_system.empty();
@@ -851,10 +852,23 @@ function bookacti_dialog_reschedule_bookings( booking_selection ) {
 				
 				bookacti.booking_system[ booking_system_id ] = response.booking_system_data;
 				
+				booking_system.data( 'attributes_key', response.attributes_key );
+				
 				$j( 'body' ).trigger( 'bookacti_before_reschedule_booking_system_loads', [ response ] );
 				
-				// Load booking system with new data
-				bookacti_reload_booking_system( booking_system );
+				// Fill the booking method elements
+				booking_system.append( response.booking_system_html );
+				
+				// Load the booking method
+				bookacti_booking_method_set_up( booking_system );
+				
+				// Refresh picked events
+				bookacti_fill_booking_system_fields( booking_system );
+				bookacti_fill_picked_events_list( booking_system );
+				
+				// Trigger action for plugins
+				var attributes = bookacti_get_booking_system_attributes_without_data( booking_system );
+				booking_system.trigger( 'bookacti_booking_system_reloaded', [ response, original_attributes, attributes ] );
 				
 			} else if( response.status === 'failed' ) {
 				var error_message = typeof response.message !== 'undefined' ? response.message : bookacti_localized.error;

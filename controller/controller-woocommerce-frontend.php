@@ -442,29 +442,6 @@ add_filter( 'bookacti_displayed_form_fields', 'bookacti_force_auto_load_calendar
 
 
 /**
- * Change 'calendar' field attributes when it is displayed on product pages
- * @since 1.7.0 (was bookacti_display_form_field_calendar_on_wc_product_page before)
- * @param array $atts
- * @param string $instance_id
- * @param string $context
- * @return $atts
- */
-function bookacti_form_field_calendar_attributes_on_wc_product_page( $atts, $instance_id, $context ) {
-	if( $context !== 'wc_product_init' && $context !== 'wc_switch_variation' ) { return $atts; }
-
-	// Change class
-	if( ! empty( $atts[ 'class' ] ) ) {
-		$atts[ 'class' ] .= ' bookacti-woocommerce-product-booking-system';
-	} else {
-		$atts[ 'class' ] = 'bookacti-woocommerce-product-booking-system';
-	}
-
-	return $atts;
-}
-add_filter( 'bookacti_form_field_calendar_attributes', 'bookacti_form_field_calendar_attributes_on_wc_product_page', 10, 3 );
-
-
-/**
  * Set the WC quantity input value with the URL parameter 'quantity' 
  * @since 1.7.0
  * @version 1.5.13

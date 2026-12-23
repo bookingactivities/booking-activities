@@ -331,7 +331,9 @@ If you don't receive a reply within 48h by email, a technical problem has probab
 * Tweak - Set to ON by default the options to send notifications while changing a booking status or while rescheduling a booking
 * Tweak - Move "Allow private columns in frontend booking lists" and "Delete data on uninstall" options to a "Danger zone" section and add warnings
 * Fix - Empty weeks may still appear with "Trim empty days" option with certain views
+* Fix - Security: Do not allow to change booking system attributes dynamically via AJAX, except for priviledged users on backend bookings page.
 * Dev - Refactor bookacti_user_booking_list_booking_filters hook trigger and parameters
+* Dev - Remove bookacti_form_field_calendar_attributes hook, use bookacti_calendar_field_booking_system_attributes instead
 * Lib - Update FullCalendar to 7.2.0
 
 = 1.19.11 - 2026/12/10 =

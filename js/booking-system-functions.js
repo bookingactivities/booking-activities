@@ -1,7 +1,7 @@
 /**
  * Get booking system data by interval (events, groups, and bookings) 
  * @since 1.12.0 (was bookacti_fetch_events)
- * @version 1.17.0
+ * @version 1.20.0
  * @param {HTMLElement} booking_system
  * @param {object} interval
  */
@@ -22,8 +22,13 @@ function bookacti_get_booking_system_data_by_interval( booking_system, interval 
 		type: 'POST',
         data: {
 			'action': 'bookactiGetBookingSystemDataByInterval',
+			'form_id': attributes?.form_id ?? 0,
+			'booking_system_id': booking_system_id,
 			'attributes': JSON.stringify( attributes ),
-			'interval': JSON.stringify( interval )
+			'interval': JSON.stringify( interval ),
+			'attributes_key': booking_system.data( 'attributes_key' ) ?? '',
+			'user_auth_key': typeof bookacti.user_auth_key !== 'undefined' ? bookacti.user_auth_key : '',
+			'is_admin': bookacti_localized.is_admin ? 1 : 0
 		},
 		dataType: 'json',
 		success: function( response ) {
@@ -92,8 +97,8 @@ function bookacti_get_booking_system_data_by_interval( booking_system, interval 
 				if( response.booking_system_data.events.length ) {
 					bookacti_booking_method_display_events( booking_system, response.booking_system_data.events );
 				}
-
-
+				
+				// Trigger action for plugins
 				booking_system.trigger( 'bookacti_booking_system_interval_data_loaded', [ response, original_attributes, attributes, interval ] );
 
 			} else {
@@ -115,7 +120,7 @@ function bookacti_get_booking_system_data_by_interval( booking_system, interval 
 
 /**
  * Reload a booking system
- * @version 1.19.10
+ * @version 1.20.0
  * @param {HTMLElement} booking_system
  * @param {boolean} keep_picked_events
  */
@@ -135,7 +140,10 @@ function bookacti_reload_booking_system( booking_system, keep_picked_events ) {
 		type: 'POST',
 		data: {
 			'action': 'bookactiReloadBookingSystem',
-			'attributes': JSON.stringify( attributes )
+			'form_id': attributes?.form_id ?? 0,
+			'booking_system_id': booking_system_id,
+			'attributes': JSON.stringify( attributes ),
+			'picked_events': attributes[ 'picked_events' ]
 		},
 		dataType: 'json',
 		success: function( response ) {
@@ -152,7 +160,7 @@ function bookacti_reload_booking_system( booking_system, keep_picked_events ) {
 				if( typeof original_attributes.templates_per_activities !== 'undefined' )  { bookacti.booking_system[ booking_system_id ][ 'templates_per_activities' ] = $j.extend( true, {}, original_attributes.templates_per_activities ); }
 				
 				// Fill the booking method elements
-				booking_system.append( response.html_elements );
+				booking_system.append( response.booking_system_html );
 				
 				// Load the booking method
 				bookacti_booking_method_set_up( booking_system );

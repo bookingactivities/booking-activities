@@ -660,7 +660,7 @@ add_action( 'wp_ajax_bookactiChangeBookingsQuantity', 'bookacti_controller_chang
 /**
  * AJAX Controller - Get reschedule booking system data by booking selection
  * @since 1.8.0 (was bookacti_controller_get_booking_data)
- * @version 1.18.2
+ * @version 1.20.0
  */
 function bookacti_controller_get_reschedule_booking_system_data() {
 	$is_admin          = current_user_can( 'bookacti_edit_bookings' ) && ! empty( $_POST[ 'is_admin' ] );
@@ -671,215 +671,255 @@ function bookacti_controller_get_reschedule_booking_system_data() {
 		bookacti_send_json( array( 'status' => 'failed', 'error' => 'booking_not_found', 'message' => esc_html__( 'Invalid booking selection.', 'booking-activities' ) ), 'get_reschedule_booking_system_data' );
 	}
 	
-	// Check capabilities for each booking (ignore booking groups)
+	// Check capabilities for each booking (ignore booking groups) and get highest quantity
 	$highest_quantity = 1;
-	$form_ids = $activity_ids = array();
 	foreach( $bookings as $booking ) {
 		$is_allowed = bookacti_user_can_manage_booking( $booking );
-		if( ! $is_allowed ) { bookacti_send_json_not_allowed( 'change_booking_quantity' ); }
+		if( ! $is_allowed ) { bookacti_send_json_not_allowed( 'get_reschedule_booking_system_data' ); }
 		
-		if( ! empty( $booking->form_id ) ) {
-			$form_ids[] = intval( $booking->form_id );
-		}
-		if( ! empty( $booking->activity_id ) ) {
-			$activity_ids[] = intval( $booking->activity_id );
-		}
 		if( $booking->quantity > $highest_quantity ) {
 			$highest_quantity = intval( $booking->quantity );
 		}
 	}
-	$form_ids     = bookacti_ids_to_array( $form_ids );
-	$activity_ids = bookacti_ids_to_array( $activity_ids );
 	
-	// Get calendar form field data
-	$calendar_fields_data = array();
-	foreach( $form_ids as $form_id ) {
-		$calendar_field_data = bookacti_get_form_field_data_by_name( $form_id, 'calendar' );
-		if( $calendar_field_data ) {
-			$calendar_fields_data[ $form_id ] = $calendar_field_data;
+	// Check if the attributes were already computed
+	$attributes_key   = md5( json_encode( $bookings ) );
+	$current_user_key = ! empty( $_POST[ 'user_auth_key' ] ) ? sanitize_text_field( $_POST[ 'user_auth_key' ] ) : get_current_user_id();
+	$transient_key    = 'bookacti_reschedule_booking_system_atts_' . $current_user_key . '_' . ( $is_admin ? 'admin' : 'front' ) . '_' . $attributes_key;
+	$atts             = get_transient( $transient_key );
+	
+	if( ! $atts ) {
+		// Get all booking form IDs and activity IDs
+		$form_ids = $activity_ids = array();
+		foreach( $bookings as $booking ) {
+			if( ! empty( $booking->form_id ) ) {
+				$form_ids[] = intval( $booking->form_id );
+			}
+			if( ! empty( $booking->activity_id ) ) {
+				$activity_ids[] = intval( $booking->activity_id );
+			}
 		}
-	}
-	
-	// Get booking system data based on calendar form field data
-	$admin_reschedule_scope = bookacti_get_setting_value( 'bookacti_cancellation_settings', 'admin_reschedule_scope' );
-	$activities_meta        = $activity_ids ? bookacti_get_metadata( 'activity', $activity_ids ) : array();
-	$calendar_field_data    = count( $calendar_fields_data ) === 1 ? reset( $calendar_fields_data ) : array();
-	$init_atts              = bookacti_get_calendar_field_booking_system_attributes( $calendar_field_data );
-	$atts                   = $init_atts;
-	$mixed_data             = array();
+		$form_ids     = bookacti_ids_to_array( $form_ids );
+		$activity_ids = bookacti_ids_to_array( $activity_ids );
+		
+		// Get calendar form field data
+		$calendar_fields_data = array();
+		foreach( $form_ids as $form_id ) {
+			$calendar_field_data = bookacti_get_form_field_data_by_name( $form_id, 'calendar' );
+			if( $calendar_field_data ) {
+				$calendar_fields_data[ $form_id ] = $calendar_field_data;
+			}
+		}
 
-	// Set compulsory data
-	$atts[ 'id' ]                       = 'bookacti-booking-system-reschedule';
-	$atts[ 'form_action' ]              = 'default';
-	$atts[ 'when_perform_form_action' ] = 'on_submit';
-	$atts[ 'select_first_event' ]       = 0;
-	$atts[ 'hide_calendar' ]            = array( 'none' );
-	$atts[ 'multiple_bookings' ]        = 0;
-	$atts[ 'auto_load' ]                = 0;
-	
-	// Find the calendars and activities corresponding to the reschedule scope
-	$_any_nb = $all_nb = $form_without_calendars_nb = 0;
-	$allowed_activities_per_booking = $allowed_calendars_per_booking = array();
-	foreach( $bookings as $booking_id => $booking ) {
-		$form_id       = ! empty( $booking->form_id ) ? intval( $booking->form_id ) : 0;
-		$activity_id   = ! empty( $booking->activity_id ) ? intval( $booking->activity_id ) : 0;
-		$activity_meta = ! empty( $activities_meta[ $activity_id ] ) ? $activities_meta[ $activity_id ] : array();
-		if( ! $activity_meta ) { continue; }
-		
-		$reschedule_scope        = ! empty( $activity_meta[ 'reschedule_scope' ] ) ? $activity_meta[ 'reschedule_scope' ] : 'form_self';
-		$reschedule_activity_ids = ! empty( $activity_meta[ 'reschedule_activity_ids' ] ) ? bookacti_ids_to_array( $activity_meta[ 'reschedule_activity_ids' ] ) : array();
+		// Get booking system data based on calendar form field data
+		$admin_reschedule_scope = bookacti_get_setting_value( 'bookacti_cancellation_settings', 'admin_reschedule_scope' );
+		$activities_meta        = $activity_ids ? bookacti_get_metadata( 'activity', $activity_ids ) : array();
+		$calendar_field_data    = count( $calendar_fields_data ) === 1 ? reset( $calendar_fields_data ) : array();
+		$init_atts              = bookacti_get_calendar_field_booking_system_attributes( $calendar_field_data );
+		$atts                   = $init_atts;
+		$mixed_data             = array();
 
-		// For administrators, keep the widest reschedule scope
-		if( $is_admin ) {
-			$booking_admin_reschedule_scope = $admin_reschedule_scope;
-			if( strpos( $reschedule_scope, 'all_' ) !== false && strpos( $admin_reschedule_scope, 'form_' ) !== false ) {
-				$booking_admin_reschedule_scope = str_replace( 'form_', 'all_', $admin_reschedule_scope );
-			}
-			if( strpos( $reschedule_scope, '_custom' ) !== false && strpos( $admin_reschedule_scope, '_self' ) !== false ) {
-				$booking_admin_reschedule_scope = str_replace( '_self', '_custom', $admin_reschedule_scope );
-			}
-			else if( strpos( $reschedule_scope, '_any' ) !== false && strpos( $admin_reschedule_scope, '_self' ) !== false ) {
-				$booking_admin_reschedule_scope = str_replace( '_self', '_any', $admin_reschedule_scope );
-			}
-			$reschedule_scope = $booking_admin_reschedule_scope;
-		}
-		
-		if( strpos( $reschedule_scope, '_any' ) !== false ) {
-			++$_any_nb;
-			if( strpos( $reschedule_scope, 'form_' ) !== false && ! empty( $calendar_fields_data[ $form_id ][ 'activities' ] ) ) {
-				$allowed_activities_per_booking[ $booking_id ] = $calendar_fields_data[ $form_id ][ 'activities' ];
-			}
-		} else if( strpos( $reschedule_scope, '_custom' ) !== false ) {
-			$allowed_activities_per_booking[ $booking_id ] = array_unique( array_merge( array( $activity_id ), $reschedule_activity_ids ) );
-			if( strpos( $reschedule_scope, 'form_' ) !== false && ! empty( $calendar_fields_data[ $form_id ][ 'activities' ] ) ) {
-				$allowed_activities_per_booking[ $booking_id ] = array_intersect( $calendar_fields_data[ $form_id ][ 'activities' ], $allowed_activities_per_booking[ $booking_id ] );
-			}
-		} else if( strpos( $reschedule_scope, '_self' ) !== false ) {
-			$allowed_activities_per_booking[ $booking_id ] = array( $activity_id );
-			if( strpos( $reschedule_scope, 'form_' ) !== false && ! empty( $calendar_fields_data[ $form_id ][ 'activities' ] ) ) {
-				$allowed_activities_per_booking[ $booking_id ] = array_intersect( $calendar_fields_data[ $form_id ][ 'activities' ], $allowed_activities_per_booking[ $booking_id ] );
-			}
-		}
-		
-		if( strpos( $reschedule_scope, 'all_' ) !== false ) {
-			++$all_nb;
-		} else if( strpos( $reschedule_scope, 'form_' ) !== false ) {
-			if( ! empty( $calendar_fields_data[ $form_id ][ 'calendars' ] ) ) {
-				$allowed_calendars_per_booking[ $booking_id ] = $calendar_fields_data[ $form_id ][ 'calendars' ];
-			} else {
-				++$form_without_calendars_nb;
-			}
-		}
-	}
-	
-	$i = 0;
-	$allowed_activities = array();
-	foreach( $allowed_activities_per_booking as $activity_ids ) {
-		if( $i === 0 ) {
-			$allowed_activities = $activity_ids;
-		} else {
-			$allowed_activities = array_intersect( $allowed_activities, $activity_ids );
-		}
-		++$i;
-	}
-	
-	// Keep only the activities that are compatible with all the selected bookings
-	$atts[ 'activities' ] = $allowed_activities ? array_values( bookacti_ids_to_array( $allowed_activities ) ) : array();
-	if( ! $atts[ 'activities' ] && count( $bookings ) !== $_any_nb ) {
-		bookacti_send_json( array( 'status' => 'failed', 'error' => 'no_activities', 'message' => esc_html__( 'Invalid booking selection.', 'booking-activities' ) . ' ' . esc_html__( 'No activities match all the selected bookings.', 'booking-activities' ) ), 'get_reschedule_booking_system_data' );
-	}
-	
-	// Display events from all calendars if the reschedule scope is set accordingly
-	if( count( $bookings ) === $all_nb ) {
-		$atts[ 'form_id' ]      = 0;
-		$forms                  = $form_ids ? array_intersect_key( bookacti_get_forms_data(), array_flip( $form_ids ) ) : array();
-		$templates_per_activity = bookacti_fetch_activities_with_templates_association();
-		
-		$all_calendar_ids = bookacti_ids_to_array( array_keys( bookacti_fetch_templates( array(), 0 ) ) );
-		$allowed_calendars_per_user = $allowed_calendars_per_form = $allowed_calendars_for_current_user = array();
-		if( ! current_user_can( 'bookacti_edit_bookings' ) ) {
-			foreach( $forms as $form_id => $form ) {
-				$form_author_id = $form[ 'user_id' ];
-				if( $form_author_id && ! isset( $allowed_calendars_per_user[ $form_author_id ] ) ) {
-					$allowed_calendars_per_user[ $form_author_id ] = bookacti_ids_to_array( array_keys( bookacti_fetch_templates( array(), $form_author_id ) ) );
-				}
-				$allowed_calendars_per_form[ $form_id ] = $allowed_calendars_per_user[ $form_author_id ];
-			}
-		} else {
-			$allowed_calendars_for_current_user = bookacti_ids_to_array( array_keys( bookacti_fetch_templates() ) );
-		}
-		
+		// Set compulsory data
+		$atts[ 'id' ]                       = 'bookacti-booking-system-reschedule';
+		$atts[ 'form_action' ]              = 'default';
+		$atts[ 'when_perform_form_action' ] = 'on_submit';
+		$atts[ 'select_first_event' ]       = 0;
+		$atts[ 'hide_calendar' ]            = array( 'none' );
+		$atts[ 'multiple_bookings' ]        = 0;
+		$atts[ 'auto_load' ]                = 0;
+
+		// Find the calendars and activities corresponding to the reschedule scope
+		$_any_nb = $all_nb = $form_without_calendars_nb = 0;
+		$allowed_activities_per_booking = $allowed_calendars_per_booking = array();
 		foreach( $bookings as $booking_id => $booking ) {
-			$form_id = ! empty( $booking->form_id ) ? intval( $booking->form_id ) : 0;
-			if( ! current_user_can( 'bookacti_edit_bookings' ) ) {
-				$allowed_calendars_per_booking[ $booking_id ] = isset( $allowed_calendars_per_form[ $form_id ] ) ? $allowed_calendars_per_form[ $form_id ] : $all_calendar_ids;
-			} else {
-				$allowed_calendars_per_booking[ $booking_id ] = $allowed_calendars_for_current_user;
-			}
-			
-			if( empty( $allowed_activities_per_booking[ $booking_id ] ) ) { continue; }
+			$form_id       = ! empty( $booking->form_id ) ? intval( $booking->form_id ) : 0;
+			$activity_id   = ! empty( $booking->activity_id ) ? intval( $booking->activity_id ) : 0;
+			$activity_meta = ! empty( $activities_meta[ $activity_id ] ) ? $activities_meta[ $activity_id ] : array();
+			if( ! $activity_meta ) { continue; }
 
-			$template_ids = array();
-			foreach( $allowed_activities_per_booking[ $booking_id ] as $activity_id ) {
-				if( ! empty( $templates_per_activity[ $activity_id ][ 'template_ids' ] ) ) {
-					$template_ids = array_merge( $template_ids, $templates_per_activity[ $activity_id ][ 'template_ids' ] );
+			$reschedule_scope        = ! empty( $activity_meta[ 'reschedule_scope' ] ) ? $activity_meta[ 'reschedule_scope' ] : 'form_self';
+			$reschedule_activity_ids = ! empty( $activity_meta[ 'reschedule_activity_ids' ] ) ? bookacti_ids_to_array( $activity_meta[ 'reschedule_activity_ids' ] ) : array();
+
+			// For administrators, keep the widest reschedule scope
+			if( $is_admin ) {
+				$booking_admin_reschedule_scope = $admin_reschedule_scope;
+				if( strpos( $reschedule_scope, 'all_' ) !== false && strpos( $admin_reschedule_scope, 'form_' ) !== false ) {
+					$booking_admin_reschedule_scope = str_replace( 'form_', 'all_', $admin_reschedule_scope );
+				}
+				if( strpos( $reschedule_scope, '_custom' ) !== false && strpos( $admin_reschedule_scope, '_self' ) !== false ) {
+					$booking_admin_reschedule_scope = str_replace( '_self', '_custom', $admin_reschedule_scope );
+				}
+				else if( strpos( $reschedule_scope, '_any' ) !== false && strpos( $admin_reschedule_scope, '_self' ) !== false ) {
+					$booking_admin_reschedule_scope = str_replace( '_self', '_any', $admin_reschedule_scope );
+				}
+				$reschedule_scope = $booking_admin_reschedule_scope;
+			}
+
+			if( strpos( $reschedule_scope, '_any' ) !== false ) {
+				++$_any_nb;
+				if( strpos( $reschedule_scope, 'form_' ) !== false && ! empty( $calendar_fields_data[ $form_id ][ 'activities' ] ) ) {
+					$allowed_activities_per_booking[ $booking_id ] = $calendar_fields_data[ $form_id ][ 'activities' ];
+				}
+			} else if( strpos( $reschedule_scope, '_custom' ) !== false ) {
+				$allowed_activities_per_booking[ $booking_id ] = array_unique( array_merge( array( $activity_id ), $reschedule_activity_ids ) );
+				if( strpos( $reschedule_scope, 'form_' ) !== false && ! empty( $calendar_fields_data[ $form_id ][ 'activities' ] ) ) {
+					$allowed_activities_per_booking[ $booking_id ] = array_intersect( $calendar_fields_data[ $form_id ][ 'activities' ], $allowed_activities_per_booking[ $booking_id ] );
+				}
+			} else if( strpos( $reschedule_scope, '_self' ) !== false ) {
+				$allowed_activities_per_booking[ $booking_id ] = array( $activity_id );
+				if( strpos( $reschedule_scope, 'form_' ) !== false && ! empty( $calendar_fields_data[ $form_id ][ 'activities' ] ) ) {
+					$allowed_activities_per_booking[ $booking_id ] = array_intersect( $calendar_fields_data[ $form_id ][ 'activities' ], $allowed_activities_per_booking[ $booking_id ] );
 				}
 			}
 
-			$template_ids = bookacti_ids_to_array( $template_ids );
-			if( ! $template_ids ) { continue; }
-			
-			$allowed_calendars_per_booking[ $booking_id ] = empty( $allowed_calendars_per_booking[ $booking_id ] ) ? $template_ids : bookacti_ids_to_array( array_intersect( $template_ids, $allowed_calendars_per_booking[ $booking_id ] ) );
+			if( strpos( $reschedule_scope, 'all_' ) !== false ) {
+				++$all_nb;
+			} else if( strpos( $reschedule_scope, 'form_' ) !== false ) {
+				if( ! empty( $calendar_fields_data[ $form_id ][ 'calendars' ] ) ) {
+					$allowed_calendars_per_booking[ $booking_id ] = $calendar_fields_data[ $form_id ][ 'calendars' ];
+				} else {
+					++$form_without_calendars_nb;
+				}
+			}
 		}
-	}
-	
-	$i = 0;
-	$allowed_calendars = array();
-	foreach( $allowed_calendars_per_booking as $calendar_ids ) {
-		if( $i === 0 ) {
-			$allowed_calendars = $calendar_ids;
-		} else {
-			$allowed_calendars = array_intersect( $allowed_calendars, $calendar_ids );
+
+		$i = 0;
+		$allowed_activities = array();
+		foreach( $allowed_activities_per_booking as $activity_ids ) {
+			if( $i === 0 ) {
+				$allowed_activities = $activity_ids;
+			} else {
+				$allowed_activities = array_intersect( $allowed_activities, $activity_ids );
+			}
+			++$i;
 		}
-		++$i;
-	}
-	
-	// Keep only the calendars that are compatible with all the selected bookings
-	$atts[ 'calendars' ] = $allowed_calendars ? array_values( bookacti_ids_to_array( $allowed_calendars ) ) : array();
-	if( ! $atts[ 'calendars' ] ) {
-		if( $form_without_calendars_nb ) {
-			bookacti_send_json( array( 'status' => 'failed', 'error' => 'invalid_form', 'message' => esc_html__( 'The selected booking\'s booking form could not be retrieved.', 'booking-activities' ) ), 'get_reschedule_booking_system_data' );
+
+		// Keep only the activities that are compatible with all the selected bookings
+		$atts[ 'activities' ] = $allowed_activities ? array_values( bookacti_ids_to_array( $allowed_activities ) ) : array();
+		if( ! $atts[ 'activities' ] && count( $bookings ) !== $_any_nb ) {
+			bookacti_send_json( array( 'status' => 'failed', 'error' => 'no_activities', 'message' => esc_html__( 'Invalid booking selection.', 'booking-activities' ) . ' ' . esc_html__( 'No activities match all the selected bookings.', 'booking-activities' ) ), 'get_reschedule_booking_system_data' );
 		}
+
+		// Display events from all calendars if the reschedule scope is set accordingly
+		if( count( $bookings ) === $all_nb ) {
+			$atts[ 'form_id' ]      = 0;
+			$forms                  = $form_ids ? array_intersect_key( bookacti_get_forms_data(), array_flip( $form_ids ) ) : array();
+			$templates_per_activity = bookacti_fetch_activities_with_templates_association();
+
+			$all_calendar_ids = bookacti_ids_to_array( array_keys( bookacti_fetch_templates( array(), 0 ) ) );
+			$allowed_calendars_per_user = $allowed_calendars_per_form = $allowed_calendars_for_current_user = array();
+			if( ! current_user_can( 'bookacti_edit_bookings' ) ) {
+				foreach( $forms as $form_id => $form ) {
+					$form_author_id = $form[ 'user_id' ];
+					if( $form_author_id && ! isset( $allowed_calendars_per_user[ $form_author_id ] ) ) {
+						$allowed_calendars_per_user[ $form_author_id ] = bookacti_ids_to_array( array_keys( bookacti_fetch_templates( array(), $form_author_id ) ) );
+					}
+					$allowed_calendars_per_form[ $form_id ] = $allowed_calendars_per_user[ $form_author_id ];
+				}
+			} else {
+				$allowed_calendars_for_current_user = bookacti_ids_to_array( array_keys( bookacti_fetch_templates() ) );
+			}
+
+			foreach( $bookings as $booking_id => $booking ) {
+				$form_id = ! empty( $booking->form_id ) ? intval( $booking->form_id ) : 0;
+				if( ! current_user_can( 'bookacti_edit_bookings' ) ) {
+					$allowed_calendars_per_booking[ $booking_id ] = isset( $allowed_calendars_per_form[ $form_id ] ) ? $allowed_calendars_per_form[ $form_id ] : $all_calendar_ids;
+				} else {
+					$allowed_calendars_per_booking[ $booking_id ] = $allowed_calendars_for_current_user;
+				}
+
+				if( empty( $allowed_activities_per_booking[ $booking_id ] ) ) { continue; }
+
+				$template_ids = array();
+				foreach( $allowed_activities_per_booking[ $booking_id ] as $activity_id ) {
+					if( ! empty( $templates_per_activity[ $activity_id ][ 'template_ids' ] ) ) {
+						$template_ids = array_merge( $template_ids, $templates_per_activity[ $activity_id ][ 'template_ids' ] );
+					}
+				}
+
+				$template_ids = bookacti_ids_to_array( $template_ids );
+				if( ! $template_ids ) { continue; }
+
+				$allowed_calendars_per_booking[ $booking_id ] = empty( $allowed_calendars_per_booking[ $booking_id ] ) ? $template_ids : bookacti_ids_to_array( array_intersect( $template_ids, $allowed_calendars_per_booking[ $booking_id ] ) );
+			}
+		}
+
+		$i = 0;
+		$allowed_calendars = array();
+		foreach( $allowed_calendars_per_booking as $calendar_ids ) {
+			if( $i === 0 ) {
+				$allowed_calendars = $calendar_ids;
+			} else {
+				$allowed_calendars = array_intersect( $allowed_calendars, $calendar_ids );
+			}
+			++$i;
+		}
+
+		// Keep only the calendars that are compatible with all the selected bookings
+		$atts[ 'calendars' ] = $allowed_calendars ? array_values( bookacti_ids_to_array( $allowed_calendars ) ) : array();
+		if( ! $atts[ 'calendars' ] ) {
+			if( $form_without_calendars_nb ) {
+				bookacti_send_json( array( 'status' => 'failed', 'error' => 'invalid_form', 'message' => esc_html__( 'The selected booking\'s booking form could not be retrieved.', 'booking-activities' ) ), 'get_reschedule_booking_system_data' );
+			}
+
+			bookacti_send_json( array( 'status' => 'failed', 'error' => 'no_calendars', 'message' => esc_html__( 'Invalid booking selection.', 'booking-activities' ) . ' ' . esc_html__( 'No calendars match all the selected bookings.', 'booking-activities' ) ), 'get_reschedule_booking_system_data' );
+		}
+
+		// Change the display data according to the displayed calendars
+		if( count( $atts[ 'calendars' ] ) > 1 && array_diff( $atts[ 'calendars' ], $init_atts[ 'calendars' ] ) ) {
+			$mixed_data = bookacti_get_mixed_template_data( $atts[ 'calendars' ] );
+			$atts[ 'display_data' ][ 'slotMinTime' ] = ! empty( $mixed_data[ 'settings' ][ 'slotMinTime' ] ) ? $mixed_data[ 'settings' ][ 'slotMinTime' ] : '00:00';
+			$atts[ 'display_data' ][ 'slotMaxTime' ] = ! empty( $mixed_data[ 'settings' ][ 'slotMaxTime' ] ) ? $mixed_data[ 'settings' ][ 'slotMaxTime' ] : '00:00';
+		}
+
+		// On the backend, display past events and grouped events and make them all bookable
+		if( $is_admin ) {
+			$atts[ 'groups_single_events' ] = 1;
+			$atts[ 'start' ]                = '';
+			$atts[ 'end' ]                  = '';
+			$atts[ 'trim' ]                 = 1;
+			$atts[ 'out_of_period_events' ] = 1;
+			$atts[ 'past_events' ]          = 1;
+			$atts[ 'past_events_bookable' ] = 1;
+			$atts[ 'display_period' ]       = array( 'start' => '', 'end' => '' );
+			$atts[ 'availability_period' ]  = array( 'start' => '', 'end' => '' );
+		}
+
+		// Add the rescheduled booking data to the booking system data
+		$atts[ 'rescheduled_bookings_data' ] = apply_filters( 'bookacti_rescheduled_bookings_data', $bookings );
+
+		$atts = apply_filters( 'bookacti_reschedule_booking_system_attributes', $atts, $bookings, $init_atts, $mixed_data );
 		
-		bookacti_send_json( array( 'status' => 'failed', 'error' => 'no_calendars', 'message' => esc_html__( 'Invalid booking selection.', 'booking-activities' ) . ' ' . esc_html__( 'No calendars match all the selected bookings.', 'booking-activities' ) ), 'get_reschedule_booking_system_data' );
+		// Save booking system atts as transient for subsequent AJAX requests (required to navigate the calendar, see bookactiGetBookingSystemDataByInterval)
+		set_transient( $transient_key, $atts, 3600 );
 	}
 	
-	// Change the display data according to the displayed calendars
-	if( count( $atts[ 'calendars' ] ) > 1 && array_diff( $atts[ 'calendars' ], $init_atts[ 'calendars' ] ) ) {
-		$mixed_data = bookacti_get_mixed_template_data( $atts[ 'calendars' ] );
-		$atts[ 'display_data' ][ 'slotMinTime' ] = ! empty( $mixed_data[ 'settings' ][ 'slotMinTime' ] ) ? $mixed_data[ 'settings' ][ 'slotMinTime' ] : '00:00';
-		$atts[ 'display_data' ][ 'slotMaxTime' ] = ! empty( $mixed_data[ 'settings' ][ 'slotMaxTime' ] ) ? $mixed_data[ 'settings' ][ 'slotMaxTime' ] : '00:00';
+	$atts[ 'auto_load' ] = 1;
+	$booking_system_data = bookacti_get_booking_system_data( $atts );
+	
+	// Get HTML elements used by the booking method
+	$booking_system_html = bookacti_get_booking_method_html( $booking_system_data[ 'method' ], $booking_system_data );
+	
+	// Encrypt user_id
+	$public_user_ids = array();
+	if( ! empty( $atts[ 'user_id' ] ) ) {
+		foreach( $atts[ 'user_id' ] as $user_id ) {
+			if( $user_id && ( ( is_numeric( $user_id ) && strlen( (string) $user_id ) < 16 ) || is_email( $user_id ) ) ) { 
+				$public_user_ids[] = bookacti_encrypt( $user_id );
+			}
+		}
 	}
 	
-	// On the backend, display past events and grouped events and make them all bookable
-	if( $is_admin ) {
-		$atts[ 'groups_single_events' ] = 1;
-		$atts[ 'start' ]                = '';
-		$atts[ 'end' ]                  = '';
-		$atts[ 'trim' ]                 = 1;
-		$atts[ 'out_of_period_events' ] = 1;
-		$atts[ 'past_events' ]          = 1;
-		$atts[ 'past_events_bookable' ] = 1;
-		$atts[ 'display_period' ]       = array( 'start' => '', 'end' => '' );
-		$atts[ 'availability_period' ]  = array( 'start' => '', 'end' => '' );
-	}
-
-	// Add the rescheduled booking data to the booking system data
-	$atts[ 'rescheduled_bookings_data' ] = apply_filters( 'bookacti_rescheduled_bookings_data', $bookings );
-
-	$atts = apply_filters( 'bookacti_reschedule_booking_system_attributes', $atts, $bookings, $init_atts, $mixed_data );
+	// Let plugins define what data should be passed to JS
+	$public_booking_system_data = apply_filters( 'bookacti_public_booking_system_data', array_merge( $booking_system_data, array( 'user_id' => $public_user_ids ) ), $atts );
 	
-	bookacti_send_json( array( 'status' => 'success', 'booking_system_data' => $atts, 'quantity' => $highest_quantity ), 'get_reschedule_booking_system_data' );
+	bookacti_send_json( array( 
+		'status'              => 'success', 
+		'booking_system_data' => $public_booking_system_data,
+		'booking_system_html' => $booking_system_html, 
+		'attributes_key'      => $attributes_key, 
+		'quantity'            => $highest_quantity
+	), 'get_reschedule_booking_system_data' );
 }
 add_action( 'wp_ajax_bookactiGetRescheduleBookingSystemData', 'bookacti_controller_get_reschedule_booking_system_data' );
 add_action( 'wp_ajax_nopriv_bookactiGetRescheduleBookingSystemData', 'bookacti_controller_get_reschedule_booking_system_data' );

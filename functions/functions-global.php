@@ -682,7 +682,7 @@ function bookacti_get_add_ons_data( $prefix = '', $exclude = array( 'balau' ) ) 
 			'plugin_name' => 'ba-resource-availability', 
 			'end_of_life' => '', 
 			'download_id' => 29249,
-			'min_version' => '1.3.3'
+			'min_version' => '1.3.5'
 		),
 		'bawl' => array(
 			'title'       => 'Waiting List', 
